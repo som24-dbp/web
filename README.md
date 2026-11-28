@@ -1,2 +1,115 @@
-# web
-2026 데이터베이스프로그래밍 팀플 6팀_솜이사_SomTodo: 대학생키우기
+# 솜투두: 대학생 키우기 — web
+
+> 2026 데이터베이스프로그래밍 (01) 06팀 **솜이사** 팀 프로젝트
+
+개인 과제와 팀 프로젝트의 할 일을 관리하고, 오늘의 수행 결과에 따라 캐릭터를 성장시키는 웹앱의 **프론트엔드** 저장소입니다.
+백엔드는 [som24-dbp/server](https://github.com/som24-dbp/server)에 있습니다.
+
+## 주요 기능
+
+| 메뉴 | 기능 |
+| --- | --- |
+| 홈 | 오늘 계획 확정, 휴식일 지정, 하루 마치기, 성적표 |
+| 내 투두 | 개인 할 일 등록·수정·삭제, 우선순위 점수순 목록, 검색·필터 |
+| 팀플 | 팀 만들기·초대 코드 참여, 팀 작업 관리, 할 일 패스 |
+| 성장 기록 | 날짜별 성적표, 미완료 이월 |
+
+## 기술 스택
+
+- React + Vite
+- 서버 통신: `fetch` (JSON, `/rest/...` API)
+- 디자인: Figma 와이어프레임 기준 픽셀 아트 스타일
+
+## 시작하기
+
+### 필요한 것
+
+- Node.js 20 이상
+- VS Code
+- 백엔드 서버 실행 중 (Eclipse + Tomcat, `http://localhost:8080/somtodo`)
+
+### 실행
+
+```bash
+npm install
+npm run dev
+```
+
+브라우저에서 `http://localhost:5173` 접속
+
+### 백엔드 연결
+
+개발 중에는 Vite 프록시로 Tomcat에 요청을 넘깁니다. 주소가 같아져서 CORS 설정이 필요 없고, 로그인 세션 쿠키도 그대로 전달됩니다.
+
+```js
+// vite.config.js
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    proxy: { '/somtodo': 'http://localhost:8080' },
+  },
+});
+```
+
+```js
+// 요청 예시
+const res = await fetch('/somtodo/rest/todo/list');
+if (!res.ok) throw new Error((await res.json()).message);
+const todos = await res.json();
+```
+
+API 목록과 주고받는 데이터 형식은 server 저장소 README를 확인하세요.
+
+### 배포용 빌드
+
+```bash
+npm run build
+```
+
+생성된 `dist/` 안의 파일을 server 저장소의 `src/main/webapp/`에 복사하면 Tomcat 하나로 화면과 API가 함께 실행됩니다.
+
+## 폴더 구조 (예정)
+
+```
+src/
+  api/          # fetch 함수 (todo.js, plan.js, team.js, pass.js ...)
+  components/   # 공통 UI (Button, Badge, StatusDropdown, TaskRow, Modal ...)
+  layouts/      # 배경 · HUD · 프로필 카드 · 메뉴바 · 게시판 틀
+  pages/        # Home, MyTodo, Team, Growth, Login, Join, Profile ...
+  assets/       # 배경, 캐릭터, 아이콘 이미지
+  styles/       # 색상·폰트 CSS 변수
+```
+
+## 협업 규칙
+
+### 브랜치
+
+- `main`: 항상 실행되는 상태 유지. **직접 push 금지**
+- 작업 브랜치: `종류/작업내용`
+  - 예: `feat/todo-list`, `feat/team-pass`, `fix/plan-confirm`, `style/menu-bar`
+
+### 작업 순서
+
+1. 작업 전 `git pull origin main`
+2. 브랜치 만들기 → 작업 → 커밋
+3. PR 올리기 → 팀원 1명 확인 → merge
+4. merge된 브랜치는 삭제
+
+### 커밋 메시지
+
+```
+feat: 오늘 계획 확정 화면 추가
+fix: 상태 드롭다운 선택값 반영 안 되는 문제 수정
+style: 메뉴바 위치 조정
+refactor: 할 일 행 컴포넌트 분리
+docs: README 실행 방법 추가
+```
+
+## 팀원
+
+| 이름 | 역할 |
+| --- | --- |
+| 안정현 | 프론트엔드 |
+| 이예진 | 프론트엔드, DB |
+| 황윤하 | 백엔드 |
+| 조유진 | 백엔드 · 테스트 · 보고서 |
