@@ -16,7 +16,7 @@
 
 ## 기술 스택
 
-- React + Vite
+- React + TypeScript + Vite
 - 서버 통신: `fetch` (JSON, `/rest/...` API)
 - 디자인: Figma 와이어프레임 기준 픽셀 아트 스타일
 
@@ -24,9 +24,9 @@
 
 ### 필요한 것
 
-- Node.js 20 이상
+- Node.js 20.19 이상(20.x) 또는 22.12 이상
 - VS Code
-- 백엔드 서버 실행 중 (Eclipse + Tomcat, `http://localhost:8080/somtodo`)
+- API 연동을 개발할 때는 백엔드 서버 실행 (Eclipse + Tomcat, `http://localhost:8080/somtodo`)
 
 ### 실행
 
@@ -37,46 +37,43 @@ npm run dev
 
 브라우저에서 `http://localhost:5173` 접속
 
+### API 없이 로컬에서 확인하기
+
+`npm run dev`를 실행한 뒤 시작 화면에서 테스트용 이메일·비밀번호로 가입하세요. 로그아웃 후 같은 정보로 다시 로그인할 수 있습니다. 같은 브라우저에서 두 계정을 번갈아 로그인하면 팀 참여와 할 일 패스도 확인할 수 있습니다.
+
+개인 투두, 일일 계획, 성적표와 프로필은 계정별로 브라우저에 저장됩니다. 팀과 초대 코드는 같은 브라우저의 로컬 계정 간에 공유됩니다. 이전 버전에서 가입한 프로필은 마지막에 사용한 이메일로 가입하면서 로컬 비밀번호를 만들면 기록이 이어집니다. 로컬 테스트에는 실제 서비스에서 사용하는 비밀번호를 입력하지 마세요.
+
 ### 백엔드 연결
 
-개발 중에는 Vite 프록시로 Tomcat에 요청을 넘깁니다. 주소가 같아져서 CORS 설정이 필요 없고, 로그인 세션 쿠키도 그대로 전달됩니다.
+개발 중에는 Vite가 `/somtodo/rest/*` 요청을 Tomcat으로 전달합니다. 브라우저에서 같은 출처로 요청하므로 CORS 설정 없이 세션 쿠키를 사용할 수 있습니다.
 
 ```js
-// vite.config.js
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: { '/somtodo': 'http://localhost:8080' },
-  },
-});
-```
+import { listTodos } from './src/api/todo'
 
-```js
-// 요청 예시
-const res = await fetch('/somtodo/rest/todo/list');
-if (!res.ok) throw new Error((await res.json()).message);
-const todos = await res.json();
+const todos = await listTodos()
 ```
 
 API 목록과 주고받는 데이터 형식은 server 저장소 README를 확인하세요.
 
 ### 배포용 빌드
 
+빌드 전에 TypeScript 타입 검사를 실행합니다. 타입 검사만 실행하려면 `npm run typecheck`를 사용합니다.
+
 ```bash
 npm run build
 ```
 
-생성된 `dist/` 안의 파일을 server 저장소의 `src/main/webapp/`에 복사하면 Tomcat 하나로 화면과 API가 함께 실행됩니다.
+생성된 `dist/` 안의 파일을 server 저장소의 `src/main/webapp/`에 복사한 뒤 `http://localhost:8080/somtodo/`에 접속합니다. 빌드 산출물은 상대 경로로 로드하고, 메뉴 주소는 `#/todos`처럼 해시를 사용해 Tomcat에서 별도 라우팅 설정 없이 새로고침할 수 있습니다.
 
-## 폴더 구조 (예정)
+## 폴더 구조
 
 ```
 src/
-  api/          # fetch 함수 (todo.js, plan.js, team.js, pass.js ...)
-  components/   # 공통 UI (Button, Badge, StatusDropdown, TaskRow, Modal ...)
-  layouts/      # 배경 · HUD · 프로필 카드 · 메뉴바 · 게시판 틀
-  pages/        # Home, MyTodo, Team, Growth, Login, Join, Profile ...
-  assets/       # 배경, 캐릭터, 아이콘 이미지
+  api/          # 공통 JSON 요청과 투두 목록 API
+  components/   # 공통 UI를 추가할 위치
+  layouts/      # 공통 메뉴와 콘텐츠 레이아웃
+  pages/        # 화면 경로와 메뉴 정의
+  assets/       # 이미지 리소스를 추가할 위치
   styles/       # 색상·폰트 CSS 변수
 ```
 

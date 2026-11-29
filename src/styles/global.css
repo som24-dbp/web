@@ -1,0 +1,51 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #20223a;
+  background: #eef0ff;
+  --panel: #fff;
+  --ink: #20223a;
+  --accent: #d8cdff;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+nav a,
+.board {
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px var(--ink);
+}
+
+nav a {
+  color: inherit;
+  padding: 0.5rem 0.75rem;
+  text-decoration: none;
+}
+
+nav a:hover,
+nav a[aria-current='page'] {
+  background: var(--accent);
+}
+
+.board {
+  margin-top: 1.5rem;
+  padding: 1rem;
+}
+
+.board h2 {
+  margin: 0;
+}

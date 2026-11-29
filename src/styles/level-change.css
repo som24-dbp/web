@@ -1,0 +1,62 @@
+.settlement-dialog.level-change {
+  width: min(92vw, 29rem);
+  text-align: center;
+}
+
+.level-change h2 {
+  color: #e7a416;
+  font-size: clamp(1.65rem, 3vw, 2.1rem);
+  font-weight: 900;
+}
+
+.level-change-character {
+  display: block;
+  width: auto;
+  height: clamp(7rem, 19vh, 9.5rem);
+  margin: 0.9rem auto;
+  image-rendering: pixelated;
+}
+
+.level-change[data-direction='up'] .level-change-character {
+  animation: level-celebration 620ms ease-out both;
+}
+
+.level-change-levels {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
+.level-change-levels > :first-child {
+  color: #73665c;
+}
+
+.level-change .settlement-actions {
+  justify-content: center;
+}
+
+.level-change[data-direction='down'] {
+  background: #f1eee7;
+}
+
+.level-change[data-direction='down'] h2 {
+  color: #655f58;
+}
+
+.level-change[data-direction='down'] img {
+  filter: grayscale(1);
+}
+
+@keyframes level-celebration {
+  0% { transform: translateY(0) scale(0.92); }
+  35% { transform: translateY(-0.55rem) scale(1.06); }
+  68% { transform: translateY(0) scale(0.99); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-change[data-direction='up'] .level-change-character { animation: none; }
+}

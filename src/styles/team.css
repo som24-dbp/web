@@ -1,0 +1,288 @@
+.team-link {
+  display: inline-block;
+  padding: 0.55em 1em;
+  border: 1px solid #480e01;
+  border-radius: 0.55em;
+  background: #fee0ac;
+  color: #251306;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.team-card {
+  display: grid;
+  gap: 0.6em;
+  margin-top: 0.75em;
+  padding: 0.9em 1em;
+  border: 1px solid #92563e;
+  border-radius: 0.55em;
+  background: #fff0cc;
+}
+
+.team-card h2 {
+  margin: 0;
+  font-size: 1em;
+}
+
+.team-card input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5em 0.8em;
+  border: 1px solid #92563e;
+  border-radius: 0.4em;
+  background: #fff7e3;
+  color: #251306;
+  font: 0.9em system-ui, sans-serif;
+}
+
+.team-create > button {
+  justify-self: end;
+}
+
+.team-board button.team-primary {
+  border-color: #480e01;
+  background: #480e01;
+  color: #fee0ac;
+}
+
+.team-invite,
+.team-join-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+
+.team-invite {
+  justify-content: space-between;
+  padding: 0.55em 0.75em;
+  border: 1px dashed #92563e;
+  border-radius: 0.45em;
+  background: #fff7e3;
+}
+
+.team-invite small,
+.team-invite strong {
+  display: block;
+}
+
+.team-invite strong {
+  color: #480e01;
+  font-size: 1.3em;
+  letter-spacing: 0.04em;
+}
+
+.team-feedback,
+.team-error {
+  margin: 0;
+  font-size: 0.82em;
+}
+
+.team-error {
+  color: #a52113;
+  font-weight: 700;
+}
+
+.team-enter {
+  justify-self: end;
+}
+
+.team-list-name {
+  color: inherit;
+  font-weight: 700;
+}
+
+.team-assignees {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45em;
+}
+
+.team-assignees label {
+  position: relative;
+  cursor: pointer;
+}
+
+.team-assignees input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.team-assignees span {
+  display: block;
+  padding: 0.35em 0.75em;
+  border: 1px solid #92563e;
+  border-radius: 2em;
+  background: #fff7e3;
+}
+
+.team-assignees input:checked + span {
+  background: #480e01;
+  color: #fee0ac;
+}
+
+.team-task-status {
+  display: inline-flex;
+}
+
+.team-task-footer .team-task-delete {
+  margin-right: auto;
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  color: #a52113;
+}
+
+.team-work-header,
+.team-work-toolbar,
+.team-work-toolbar > div,
+.team-work-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  flex-wrap: wrap;
+}
+
+.team-work-header select {
+  max-width: 12ch;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+}
+
+.team-work-header p {
+  margin: 0;
+  font-size: 0.83em;
+  font-weight: 700;
+}
+
+.team-work-toolbar {
+  margin: 0.8em 0 1em;
+}
+
+.team-work-toolbar button,
+.team-work-toolbar > select,
+.team-work-toolbar .team-add-work {
+  padding: 0.32em 0.7em;
+  border: 1px solid #92563e;
+  border-radius: 0.65em;
+  background: #fee0ac;
+  color: inherit;
+  font: 700 0.88em system-ui, sans-serif;
+}
+
+.team-work-toolbar button[aria-pressed='true'] {
+  background: #ffcf7d;
+}
+
+.team-work-toolbar .team-add-work {
+  margin-left: auto;
+  background: #ffcecf;
+}
+
+.team-work-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55em;
+  min-height: 3.45em;
+}
+
+.team-work-row[data-status='done'] {
+  opacity: 0.59;
+}
+
+.team-work-row:focus-within,
+.team-work-row:hover {
+  opacity: 1;
+}
+
+.team-work-status {
+  display: inline-block;
+  box-sizing: border-box;
+  padding: 0.35em 0.48em;
+  border: 1px solid #92563e;
+  border-radius: 0.5em;
+  background: #fff7e3;
+  color: inherit;
+  font: 700 0.73em system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.team-work-row[data-status='done'] .team-work-status {
+  background: #b9db8a;
+}
+
+.team-work-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.team-work-copy small {
+  color: inherit;
+  font-size: 0.87em;
+}
+
+.team-work-actions :is(a, button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 0.84em system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.team-work-actions :is(a, button):hover {
+  text-decoration: underline;
+}
+
+
+.team-list-board {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.9em;
+}
+
+.team-list-board,
+.team-work-board {
+  height: 35.28cqw;
+}
+
+.team-work-board {
+  display: flex;
+  flex-direction: column;
+}
+
+.team-work-board > :not(.team-work-list) {
+  flex-shrink: 0;
+}
+
+.team-list-board .team-list,
+.team-work-list {
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  padding: 0.15em 0.35em 0.15em 0.15em;
+}
+
+.team-list > .team-card {
+  margin-top: 0;
+}
+
+@media (max-width: 850px) {
+  .team-list-board,
+  .team-work-board {
+    height: min(60svh, 28rem);
+  }
+}

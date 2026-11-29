@@ -1,0 +1,117 @@
+import type { CharacterId } from './characters'
+import { settlementTime } from './config'
+import { activeLocalAccount, closeLocalSession, isLocalProfileLoggedOut, openLocalSession, personalStorageKey, storageForAccount } from './localSession'
+import { readTeams, renameTeamMember } from './localTeams'
+
+const nicknameKey = 'somtodo.profile.nickname'
+const profileKey = 'somtodo.profile'
+const accountsKey = 'somtodo.localAccounts'
+const dataKeys = ['somtodo.personalTodos', 'somtodo.dailyResults', 'somtodo.confirmedPlans', 'somtodo.restDays', 'somtodo.planAvailability']
+
+type Schedule = { effectiveFrom: string; time: string }
+type LocalProfile = {
+  email?: string
+  character?: CharacterId
+  schedule?: Schedule[]
+}
+type Account = {
+  id: string
+  email: string
+  salt: number[]
+  verifier: string
+}
+
+function readStored<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(window.localStorage.getItem(key) ?? 'null') ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
+export function readProfile() {
+  return readStored<LocalProfile>(personalStorageKey(profileKey), {})
+}
+
+export function readNickname() {
+  if (isLocalProfileLoggedOut()) return ''
+  return window.localStorage.getItem(personalStorageKey(nicknameKey)) ?? ''
+}
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase()
+
+async function passwordVerifier(password: string, salt: Uint8Array<ArrayBuffer>) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 210_000, hash: 'SHA-256' }, key, 256)
+  return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+export async function registerLocalProfile(nickname: string, email: string, password: string, character: CharacterId) {
+  const normalizedEmail = normalizeEmail(email)
+  const name = nickname.trim()
+  if (!name || !normalizedEmail || !password) throw new Error('가입 정보를 입력해 주세요.')
+
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const verifier = await passwordVerifier(password, salt)
+  const accounts = readStored<Account[]>(accountsKey, [])
+  if (accounts.some((account) => account.email === normalizedEmail)) return false
+
+  const legacy = readStored<LocalProfile>(profileKey, {})
+  const legacyName = window.localStorage.getItem(nicknameKey)
+  const upgrade = !!legacy.email && normalizeEmail(legacy.email) === normalizedEmail
+  const nicknameUsed = accounts.some(({ id }) => window.localStorage.getItem(storageForAccount(nicknameKey, id)) === name)
+    || readTeams().some(({ members }) => members.includes(name))
+  if (nicknameUsed && !(upgrade && name === legacyName)) throw new Error('이미 사용 중인 닉네임이에요.')
+
+  const account = { id: crypto.randomUUID(), email: normalizedEmail, salt: Array.from(salt), verifier }
+  const profile = { email: email.trim(), character, schedule: upgrade ? legacy.schedule : undefined }
+  window.localStorage.setItem(storageForAccount(profileKey, account.id), JSON.stringify(profile))
+  window.localStorage.setItem(storageForAccount(nicknameKey, account.id), name)
+  if (upgrade) {
+    for (const key of dataKeys) {
+      const value = window.localStorage.getItem(key)
+      if (value !== null) window.localStorage.setItem(storageForAccount(key, account.id), value)
+    }
+    if (legacyName && legacyName !== name) renameTeamMember(legacyName, name)
+  }
+  window.localStorage.setItem(accountsKey, JSON.stringify([...accounts, account]))
+  openLocalSession(account.id)
+  return true
+}
+
+export async function signInLocalProfile(email: string, password: string) {
+  const account = readStored<Account[]>(accountsKey, []).find((entry) => entry.email === normalizeEmail(email))
+  if (!account) return false
+  const verifier = await passwordVerifier(password, new Uint8Array(account.salt))
+  if (verifier !== account.verifier) return false
+  openLocalSession(account.id)
+  return true
+}
+
+export function readSettlementTime(dateKey: string, profile = readProfile()) {
+  return (profile.schedule ?? []).filter(({ effectiveFrom }) => effectiveFrom <= dateKey).at(-1)?.time ?? settlementTime
+}
+
+export function saveProfileSettings(nickname: string, character: CharacterId, time: string, today: string) {
+  const profile = readProfile()
+  const previousNickname = readNickname() || '게스트'
+  const nextNickname = nickname.trim()
+  if (!nextNickname) throw new Error('닉네임을 입력해 주세요.')
+  if (previousNickname !== nextNickname) {
+    const currentAccount = activeLocalAccount()
+    if (readStored<Account[]>(accountsKey, []).some(({ id }) =>
+      id !== currentAccount && window.localStorage.getItem(storageForAccount(nicknameKey, id)) === nextNickname,
+    )) throw new Error('이미 사용 중인 닉네임이에요.')
+    renameTeamMember(previousNickname, nextNickname)
+  }
+
+  const nextDate = new Date(`${today}T00:00:00Z`)
+  nextDate.setUTCDate(nextDate.getUTCDate() + 1)
+  const tomorrow = nextDate.toISOString().slice(0, 10)
+  const schedule = (profile.schedule ?? []).filter(({ effectiveFrom }) => effectiveFrom < tomorrow)
+  if (time !== readSettlementTime(today, profile)) schedule.push({ effectiveFrom: tomorrow, time })
+  window.localStorage.setItem(personalStorageKey(profileKey), JSON.stringify({ ...profile, character, schedule }))
+  window.localStorage.setItem(personalStorageKey(nicknameKey), nextNickname)
+}
+
+export { closeLocalSession as logOutLocalProfile, isLocalProfileLoggedOut }

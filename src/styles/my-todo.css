@@ -1,0 +1,233 @@
+.todo-back,
+.todo-action {
+  display: inline-block;
+  padding: 0.55em 1em;
+  border: 1px solid #92563e;
+  border-radius: 0.55em;
+  background: #fee0ac;
+  color: #251306;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.todo-back {
+  border-color: #480e01;
+}
+
+.todo-form {
+  display: grid;
+  gap: 0.7em;
+  margin-top: 0.75em;
+  font-size: 0.9em;
+}
+
+.todo-field {
+  display: grid;
+  grid-template-columns: 17.2% minmax(0, 1fr);
+  align-items: center;
+  font-weight: 700;
+}
+
+.todo-field small {
+  display: block;
+  margin-top: 0.18em;
+  color: #655242;
+  font-weight: 400;
+}
+
+.todo-field :is(input:not([type='radio']), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.5em 0.75em;
+  border: 1px solid #92563e;
+  border-radius: 0.42em;
+  background: #fff7e3;
+  color: #251306;
+  font: 500 1em system-ui, sans-serif;
+}
+
+.todo-field textarea {
+  resize: vertical;
+}
+
+.todo-stars,
+.todo-status {
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
+}
+
+.todo-stars label,
+.todo-status label {
+  position: relative;
+  cursor: pointer;
+}
+
+.todo-stars input,
+.todo-status input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.todo-stars span {
+  display: block;
+  padding-inline: 0.1em;
+  color: #480e01;
+  font-size: 1.55em;
+}
+
+.todo-stars small {
+  margin-left: 0.55em;
+}
+
+.todo-status {
+  gap: 0;
+  justify-self: start;
+  overflow: hidden;
+  border: 1px solid #92563e;
+  border-radius: 0.42em;
+  background: #fff7e3;
+}
+
+.todo-status span {
+  display: block;
+  padding: 0.42em 0.8em;
+  font-size: 0.9em;
+}
+
+.todo-status input:checked + span {
+  background: #480e01;
+  color: #fee0ac;
+}
+
+.todo-form input:focus-visible + span {
+  outline: 2px solid #92563e;
+  outline-offset: -2px;
+}
+
+.todo-footer {
+  margin-top: 0;
+}
+
+.todo-footer output {
+  margin-right: auto;
+}
+
+.todo-error {
+  margin: 0;
+  color: #8b2416;
+}
+
+@media (max-width: 850px) {
+  .todo-field {
+    grid-template-columns: 4rem minmax(0, 1fr);
+  }
+
+  .todo-footer {
+    flex-wrap: wrap;
+  }
+}
+
+.todo-list-search,
+.todo-list-toolbar,
+.todo-list-toolbar > div,
+.todo-row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45em;
+}
+
+.todo-list-search input {
+  flex: 1 1 9rem;
+  min-width: 0;
+  padding: 0.42em 0.55em;
+  border: 1px solid #92563e;
+  border-radius: 0.38em;
+  background: #fee0ac;
+  box-shadow: inset 0 1px 2px #75472355;
+  font: inherit;
+}
+
+.todo-list-search select,
+.todo-list-toolbar select,
+.todo-list-toolbar button,
+.todo-list-search .todo-add,
+.todo-list-status {
+  padding: 0.32em 0.58em;
+  border: 1px solid #92563e;
+  border-radius: 0.55em;
+  background: #fee0ac;
+  color: inherit;
+  font: 700 0.82em system-ui, sans-serif;
+}
+
+.todo-list-search .todo-add {
+  background: #ffcecf;
+}
+
+.todo-list-toolbar {
+  margin: 0.78em 0 0.95em;
+  column-gap: 1.55em;
+}
+
+.todo-list-toolbar button[aria-pressed='true'] {
+  background: #ffcf7d;
+}
+
+.personal-todos li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65em;
+  min-height: 3.22em;
+}
+
+.todo-list-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.todo-list-copy small {
+  display: block;
+  color: inherit;
+  font-size: 0.82em;
+}
+
+.personal-todos [data-status='done'] {
+  opacity: 0.6;
+}
+
+.personal-todos li:focus-within,
+.personal-todos li:hover {
+  opacity: 1;
+}
+
+.personal-todos [data-status='done'] .todo-list-status {
+  background: #b9db8a;
+}
+
+.todo-row-actions :is(a, button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 0.84em system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.todo-row-actions :is(a, button):hover {
+  text-decoration: underline;
+}
+
+
+.todo-board .today-empty button {
+  margin-top: 0.8em;
+}

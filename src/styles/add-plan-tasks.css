@@ -1,0 +1,31 @@
+.add-plan-dialog {
+  width: min(92vw, 31rem);
+}
+
+.add-plan-candidates {
+  max-height: min(44svh, 18rem);
+  overflow-y: auto;
+  padding: 0.2em 0.25em;
+  color: #251306;
+}
+
+.add-plan-actions {
+  margin-top: 0.85rem;
+}
+
+.add-plan-actions a {
+  margin-right: auto;
+  padding-inline: 0;
+  border: 0;
+  background: none;
+}
+
+.add-plan-actions .add-plan-cancel {
+  background: #fee0ac;
+  color: #480e01;
+}
+
+.add-plan-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

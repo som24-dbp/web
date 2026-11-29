@@ -1,0 +1,264 @@
+.join-board {
+  position: relative;
+  width: min(42.15vw, 59.28svh);
+  aspect-ratio: 607 / 508;
+  container-type: inline-size;
+  background: url('../assets/join-board.svg') center / 100% 100% no-repeat;
+  color: #480e01;
+  font-size: clamp(0.75rem, 1.25vw, 1.125rem);
+  font-weight: 700;
+}
+
+.join-preview,
+.join-account,
+.join-characters,
+.join-preferences,
+.join-actions,
+.join-status {
+  position: absolute;
+}
+
+.join-preview {
+  top: 7.68%;
+  left: 8.57%;
+  width: 27%;
+  aspect-ratio: 164 / 163;
+  display: grid;
+  place-items: center;
+  background: url('../assets/join-preview.svg') center / contain no-repeat;
+}
+
+.join-preview img {
+  width: 67%;
+  height: 77%;
+  object-fit: contain;
+}
+
+.join-account {
+  top: 10.63%;
+  left: 38.71%;
+  right: 8.23%;
+  display: grid;
+  gap: 3.3cqw;
+}
+
+.join-account label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 66%;
+  white-space: nowrap;
+}
+
+.join-account input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: 0 7%;
+  border: 0;
+  background: url('../assets/join-field.png') center / 100% 100% no-repeat;
+  color: inherit;
+  font: inherit;
+}
+
+.join-account input {
+  height: 5.27cqw;
+}
+
+.join-characters {
+  top: 43.7%;
+  left: 9.06%;
+  right: 10.05%;
+  display: grid;
+  grid-template-columns: 24.85% 1fr;
+  align-items: start;
+}
+
+.join-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4.3%;
+}
+
+.join-option {
+  position: relative;
+  display: grid;
+  aspect-ratio: 80 / 95;
+  place-items: center;
+  border-radius: 3px;
+  background: #fdc683;
+  box-shadow: inset 0 0 0 2px #87360d80;
+  cursor: pointer;
+}
+
+.join-option input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.join-option:has(input:checked) {
+  box-shadow: inset 0 0 0 2px #87360d, inset 0 0 0 5px #fff9e9;
+}
+
+.join-option:focus-within {
+  outline: 2px solid #480e01;
+  outline-offset: 2px;
+}
+
+.join-option img {
+  width: 75%;
+  height: 88%;
+  object-fit: contain;
+}
+
+.join-preferences {
+  top: 68%;
+  left: 9.06%;
+  display: grid;
+  grid-template-columns: 17.5cqw auto;
+  align-items: center;
+}
+
+.settlement-time-value {
+  display: grid;
+  place-items: center;
+  min-width: 10.5cqw;
+  min-height: 4.45cqw;
+  padding-inline: 0.5em;
+  box-sizing: border-box;
+  border: 1px solid #92563e;
+  border-radius: 0.3em;
+  background: #fff7e3;
+  font-size: 0.875em;
+}
+
+.join-actions {
+  top: 84.65%;
+  left: 33.11%;
+  display: flex;
+  gap: 3.3cqw;
+}
+
+.join-actions button {
+  width: 20.1cqw;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.join-actions a {
+  width: 6.92cqw;
+}
+
+.join-actions img {
+  display: block;
+  width: 100%;
+}
+
+.join-actions :is(button, a):hover {
+  filter: brightness(1.08);
+}
+
+.join-status {
+  top: 93%;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 0.8em;
+}
+
+@media (max-width: 850px) {
+  .join-board {
+    width: min(94vw, 70svh);
+  }
+}
+
+@media (max-width: 540px) and (orientation: portrait) {
+  .join-board {
+    display: grid;
+    width: min(94vw, 26rem);
+    aspect-ratio: auto;
+    box-sizing: border-box;
+    grid-template-columns: 24% 1fr;
+    gap: 0.875rem;
+    margin-top: 3rem;
+    padding: 1.5rem 1.25rem;
+  }
+
+  .join-board > * {
+    position: static;
+  }
+
+  .join-preview {
+    width: 100%;
+    align-self: center;
+  }
+
+  .join-account {
+    gap: 0.25rem;
+  }
+
+  .join-account input {
+    height: 2.125rem;
+    font-size: 1rem;
+  }
+
+  .join-characters,
+  .join-preferences,
+  .join-actions,
+  .join-status {
+    grid-column: 1 / -1;
+  }
+
+  .join-characters {
+    grid-template-columns: 1fr;
+    gap: 0.375rem;
+  }
+
+  .join-preferences {
+    grid-template-columns: 5rem max-content;
+  }
+
+  .settlement-time-value {
+    min-width: 3.5rem;
+    min-height: 1.75rem;
+  }
+
+  .join-actions {
+    justify-content: center;
+  }
+
+  .join-actions button {
+    width: 6rem;
+  }
+
+  .join-actions a {
+    width: 2.07rem;
+  }
+}
+
+.join-account[data-email-taken='true'] {
+  gap: 1.4cqw;
+}
+
+.join-email-error {
+  display: flex;
+  align-items: start;
+  justify-self: start;
+  gap: 0.45em;
+  margin: 0;
+  padding: 0.35em 0.65em;
+  border: 1px solid #bf3326;
+  border-radius: 0.45em;
+  background: #ffe3db;
+  color: #bf3326;
+  font-size: clamp(0.6875rem, 2.14cqw, 0.8125rem);
+}
+
+.join-email-error a {
+  color: inherit;
+}

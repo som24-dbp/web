@@ -1,0 +1,252 @@
+.team-page-links,
+.pass-tabs,
+.pass-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+
+.pass-tabs {
+  width: fit-content;
+  gap: 0;
+  margin-top: 0.75em;
+  overflow: hidden;
+  border: 1px solid #92563e;
+  border-radius: 0.5em;
+  font-size: 0.82em;
+}
+
+.pass-tabs button {
+  padding: 0.45em 0.95em;
+  border: 0;
+  border-radius: 0;
+  background: #fff7e3;
+}
+
+.pass-tabs button[aria-pressed='true'],
+.pass-open {
+  background: #480e01;
+  color: #fee0ac;
+}
+
+.pass-list {
+  gap: 0.65em;
+  margin-top: 0.65em;
+}
+
+.pass-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.65em 0.8em;
+}
+
+.pass-description {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pass-description small {
+  display: block;
+}
+
+.pass-description .pass-message {
+  color: #480e01;
+}
+
+.pass-status {
+  padding: 0.18em 0.6em;
+  border: 1px solid #92563e;
+  border-radius: 0.5em;
+  background: #fff0cc;
+  font-size: 0.75em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pass-status[data-status='accepted'] { background: #b9db8a; }
+.pass-status[data-status='rejected'] { background: #f7aa8f; }
+.pass-status[data-status='closed'] { background: #e9dfcd; }
+
+.pass-detail p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pass-detail .pass-actions {
+  justify-self: end;
+}
+
+.help-wanted-board {
+  position: absolute;
+  top: 26.95%;
+  left: 20.9%;
+  width: 58.3%;
+  aspect-ratio: 840 / 500;
+  container-type: inline-size;
+  background: url('../assets/help-wanted-board.png') center / 100% 100% no-repeat;
+  color: #20170c;
+}
+
+.home-scene:has(.help-wanted-board) .home-profile {
+  display: none;
+}
+
+.help-wanted-back {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.55em);
+  box-shadow: 0 2px #480e01;
+  font-size: clamp(0.7rem, 1.1vw, 1rem);
+}
+
+.help-wanted-note {
+  position: absolute;
+  inset: 32.8% 25% 17% 27.5%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding-inline-end: 0.3em;
+  font-size: 2.38cqw;
+}
+
+.help-wanted-note header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15em 0.65em;
+}
+
+.help-wanted-note h1 {
+  margin: 0;
+  font-size: 1.25em;
+}
+
+.help-wanted-note header span {
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.help-wanted-message {
+  margin: 0.45em 0 0.6em;
+  white-space: pre-wrap;
+}
+
+.help-wanted-note dl {
+  margin: 0;
+  font-weight: 700;
+}
+
+.help-wanted-note dl div {
+  display: flex;
+  gap: 0.25em;
+}
+
+.help-wanted-note dt::before {
+  content: '- ';
+}
+
+.help-wanted-note dt::after {
+  content: ':';
+}
+
+.help-wanted-note dd {
+  margin: 0;
+}
+
+.help-wanted-board > button {
+  position: absolute;
+  top: 86.7%;
+  width: 22.6%;
+  height: 9.7%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35em;
+  background: transparent;
+  cursor: pointer;
+}
+
+.help-wanted-board > button:hover {
+  background: #ffffff24;
+}
+
+.help-wanted-board > button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.help-wanted-accept {
+  left: 26.8%;
+}
+
+.help-wanted-reject {
+  left: 51.6%;
+}
+
+@media (min-width: 851px) {
+  .home-scene:has(.help-wanted-board) .home-nav {
+    top: 29.3%;
+    left: 80%;
+  }
+}
+
+@media (max-width: 850px) {
+  .help-wanted-board {
+    position: relative;
+    top: auto;
+    left: auto;
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-top: 2.25rem;
+  }
+
+  .help-wanted-note {
+    font-size: max(0.625rem, 2.38cqw);
+  }
+}
+
+.help-wanted-send select,
+.help-wanted-send textarea {
+  box-sizing: border-box;
+  padding: 0.2em 0.45em;
+  border: 1px solid #92563e;
+  border-radius: 0.3em;
+  background: #ffe5b6;
+  color: inherit;
+  font: inherit;
+}
+
+.help-wanted-send select {
+  max-width: 100%;
+  font-size: 0.75em;
+}
+
+.help-wanted-send textarea {
+  display: block;
+  width: 95%;
+  height: 9.25cqw;
+  min-height: 2.25em;
+  margin: 0.35em 0 0.5em;
+  resize: none;
+  box-shadow: inset 0 1px 2px #75472355;
+}
+
+.help-wanted-send > button {
+  display: grid;
+  place-items: center;
+  color: #3a1a08;
+  font: 700 2.52cqw/1 system-ui, sans-serif;
+}
+
+.help-wanted-send > button span {
+  display: grid;
+  width: 46%;
+  height: 66%;
+  place-items: center;
+  background: linear-gradient(#fec766, #fec865);
+}
+
+.help-wanted-send > .help-wanted-reject span {
+  background: linear-gradient(#feb584, #fdb483);
+}

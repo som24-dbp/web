@@ -1,0 +1,104 @@
+.campus-screen {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  background: #8acbf3 url('../assets/start-campus.svg') center / cover no-repeat;
+}
+
+.campus-scene {
+  position: relative;
+  width: min(100%, 140.625svh);
+  aspect-ratio: 1440 / 1024;
+}
+
+.start-sign {
+  position: absolute;
+  display: block;
+  margin: 0;
+  aspect-ratio: var(--sprite-width) / var(--sprite-height);
+  background-image: url('../assets/start-signs.png');
+  background-repeat: no-repeat;
+  background-size:
+    calc(1983 / var(--sprite-width) * 100%)
+    calc(793 / var(--sprite-height) * 100%);
+  background-position:
+    calc(var(--sprite-x) / (1983 - var(--sprite-width)) * 100%)
+    calc(var(--sprite-y) / (793 - var(--sprite-height)) * 100%);
+}
+
+.start-title {
+  --sprite-x: 295;
+  --sprite-y: 39;
+  --sprite-width: 1396;
+  --sprite-height: 484;
+
+  top: 25.25%;
+  left: 14.72%;
+  width: 70.55%;
+}
+
+.start-action {
+  --sprite-y: 526;
+  --sprite-width: 468;
+  --sprite-height: 245;
+
+  top: 65.9%;
+  width: 24.1%;
+}
+
+.start-login {
+  --sprite-x: 487;
+
+  left: 23.85%;
+}
+
+.start-join {
+  --sprite-x: 1024;
+
+  right: 23.85%;
+}
+
+.start-action:hover {
+  filter: brightness(1.08);
+}
+
+.start-action:active {
+  transform: translateY(2px);
+}
+
+.start-action:focus-visible {
+  outline: 3px solid #482014;
+  outline-offset: 4px;
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .start-title {
+    left: 5%;
+    width: 90%;
+  }
+
+  .start-action {
+    top: 76%;
+    width: 37%;
+  }
+
+  .start-login {
+    left: 10%;
+  }
+
+  .start-join {
+    right: 10%;
+  }
+}
+
+.campus-logo {
+  position: absolute;
+  top: clamp(0.75rem, 2.15svh, 1.5rem);
+  left: clamp(0.75rem, 1.95vw, 2rem);
+  width: clamp(8rem, 16vw, 14.4375rem);
+}
+
+.campus-logo img {
+  display: block;
+  width: 100%;
+}

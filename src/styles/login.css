@@ -1,0 +1,111 @@
+.login-panel {
+  position: relative;
+  width: min(48.55vw, 68.26svh);
+  aspect-ratio: 699 / 405;
+  background: url('../assets/login-panel.svg') center / 100% 100% no-repeat;
+  container-type: inline-size;
+  color: #480e01;
+}
+
+.login-close {
+  position: absolute;
+  top: 10.37%;
+  right: 7.01%;
+  width: clamp(1.75rem, 5.72%, 2.5rem);
+  z-index: 1;
+}
+
+.login-close img,
+.login-submit img {
+  display: block;
+  width: 100%;
+}
+
+.login-form {
+  position: absolute;
+  inset: 31.6% 19.74% auto 10%;
+  display: grid;
+  gap: 2cqw;
+}
+
+.login-row {
+  display: grid;
+  grid-template-columns: 25% 1fr;
+  align-items: center;
+  gap: 3%;
+  font-size: clamp(0.875rem, 3.43cqw, 1.5rem);
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.login-row input {
+  width: 100%;
+  min-width: 0;
+  height: 8.15cqw;
+  box-sizing: border-box;
+  border: 0;
+  padding: 0 5%;
+  background: url('../assets/login-field.svg') center / 100% 100% no-repeat;
+  font: inherit;
+  color: inherit;
+}
+
+.login-submit {
+  position: relative;
+  left: 56.93%;
+  width: 22.03cqw;
+  margin-top: 2.45cqw;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.login-submit:hover,
+.login-close:hover {
+  filter: brightness(1.08);
+}
+
+.login-feedback {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  justify-self: start;
+  box-sizing: border-box;
+  max-width: 72%;
+  margin: -1cqw 0 0 28%;
+  padding: 0.35em 0.7em;
+  border: 1px solid #92563e;
+  border-radius: 0.45em;
+  background: #fff0cc;
+  font-size: clamp(0.68rem, 1.83cqw, 0.875rem);
+  font-weight: 700;
+}
+
+.login-form[data-feedback='invalid'] .login-feedback {
+  border-color: #c63326;
+  background: #ffe8dc;
+  color: #a52113;
+}
+
+.login-form[data-feedback] .login-submit {
+  margin-top: 0;
+}
+
+@media (max-width: 700px) {
+  .login-panel {
+    width: min(96vw, 110svh);
+    min-height: 14rem;
+  }
+
+  .login-row input {
+    min-height: 2rem;
+    font-size: 1rem;
+  }
+
+  .login-submit {
+    min-width: 5.5rem;
+  }
+}

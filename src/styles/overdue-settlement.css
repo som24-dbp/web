@@ -1,0 +1,134 @@
+.settlement-dialog {
+  box-sizing: border-box;
+  width: min(92vw, 32rem);
+  max-height: 86svh;
+  overflow: auto;
+  padding: clamp(1rem, 2vw, 1.65rem);
+  border: 3px solid #480e01;
+  border-radius: 0.75rem;
+  background: #fff0cc;
+  box-shadow: 0 6px #480e01;
+  color: #480e01;
+}
+
+.settlement-dialog::backdrop { background: #120b08a3; }
+
+.settlement-dialog h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.settlement-dialog > p {
+  margin: 0.65em 0 0.8em;
+  color: #655242;
+  font-size: 0.83rem;
+}
+
+.settlement-days {
+  display: grid;
+  gap: 0.55rem;
+  max-height: min(34svh, 16rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.15rem;
+  list-style: none;
+}
+
+.settlement-days button {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+  padding: 0.55em 0.7em;
+  border: 1px solid #92563e;
+  border-radius: 0.55em;
+  background: #fff7e3;
+  color: inherit;
+  font: 700 0.9rem system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.settlement-days time { margin-right: auto; }
+
+.settlement-badge {
+  padding: 0.16em 0.42em;
+  border: 1px solid #92563e;
+  border-radius: 0.45em;
+  background: #fee0ac;
+  color: #251306;
+  font-size: 0.8em;
+}
+
+.settlement-badge[data-outcome='unconfirmed'],
+.settlement-badge[data-outcome='incomplete'] { background: #f5a08d; }
+.settlement-badge[data-outcome='rest'] { background: #afd3ed; }
+.settlement-badge[data-outcome='complete'] { background: #b0d788; }
+
+.settlement-overview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5em;
+  margin: 0.8em 0;
+}
+
+.settlement-overview dt { color: #655242; font-size: 0.75rem; }
+.settlement-overview dd { margin: 0.1em 0 0; font-weight: 800; }
+
+.settlement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.5em;
+}
+
+.settlement-actions :is(a, button) {
+  padding: 0.62em 0.82em;
+  border: 1px solid #92563e;
+  border-radius: 0.55em;
+  background: #fee0ac;
+  color: #480e01;
+  font: 700 0.86rem system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.settlement-actions button { background: #480e01; color: #fee0ac; }
+
+.settlement-dialog .daily-report {
+  position: static;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  font-size: 0.9rem;
+}
+
+.settlement-dialog .report-back {
+  position: static;
+  margin-bottom: 0.65em;
+}
+
+.settlement-dialog.day-confirmation {
+  width: min(92vw, 28rem);
+}
+
+.day-confirmation > p {
+  color: #251306;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.day-confirmation .day-confirmation-cancel {
+  background: #fee0ac;
+  color: #480e01;
+}
+
+.today-rest-error {
+  color: #a52113;
+}
+
+.settlement-actions .settlement-primary {
+  background: #480e01;
+  color: #fee0ac;
+}

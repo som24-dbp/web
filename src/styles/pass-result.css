@@ -1,0 +1,134 @@
+.pass-transfer {
+  position: relative;
+  aspect-ratio: 512 / 190;
+  margin-top: 0.75em;
+  overflow: hidden;
+  container-type: inline-size;
+  background: url('../assets/pass-transfer-scene.svg') center / 100% 100% no-repeat;
+}
+
+.pass-transfer img {
+  position: absolute;
+  bottom: 7%;
+  width: 14%;
+  height: 56%;
+  object-fit: contain;
+}
+
+.pass-transfer-from { left: 5%; }
+.pass-transfer-to { right: 5%; }
+
+.pass-transfer-card {
+  position: absolute;
+  z-index: 1;
+  top: 22%;
+  left: 30%;
+  display: grid;
+  gap: 0.06em;
+  box-sizing: border-box;
+  width: 17%;
+  padding: 0.52em 0.6em;
+  border: 1px solid #480e01;
+  border-radius: 0.35em;
+  background: #fff0cc;
+  color: #251306;
+  font-size: clamp(0.55rem, 2.6cqw, 0.9rem);
+  transform: translateX(-50%) rotate(-6deg);
+}
+
+.pass-transfer-card strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pass-transfer-card small {
+  color: #655242;
+}
+
+.pass-transfer[data-accepted='true'] .pass-transfer-card {
+  left: 70%;
+  transform: translateX(-50%) rotate(6deg);
+}
+
+.pass-transfer-arrows {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  display: flex;
+  gap: 0.3em;
+  color: #92563e;
+  font-size: clamp(0.7rem, 3.2cqw, 1.2rem);
+  font-weight: 800;
+  transform: translateX(-50%);
+}
+
+.pass-transfer[data-accepted='false'] .pass-transfer-arrows {
+  opacity: 0.4;
+}
+
+.pass-transfer[data-animate='true'] .pass-transfer-card {
+  animation: pass-card-transfer 1080ms both;
+}
+
+.pass-transfer[data-animate='true'] .pass-transfer-arrows span {
+  animation: pass-arrow-light 520ms ease-in-out backwards;
+  animation-delay: 170ms;
+}
+
+.pass-transfer[data-animate='true'] .pass-transfer-arrows span:nth-child(2) { animation-delay: 320ms; }
+.pass-transfer[data-animate='true'] .pass-transfer-arrows span:nth-child(3) { animation-delay: 470ms; }
+
+@keyframes pass-card-transfer {
+  0% {
+    left: 30%;
+    transform: translateX(-50%) rotate(-5deg);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.68, 0.72);
+  }
+  50% {
+    left: 50%;
+    transform: translate(-50%, -15%) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.32, 0.28, 0.68, 1);
+  }
+  100% {
+    left: 70%;
+    transform: translateX(-50%) rotate(6deg);
+  }
+}
+
+@keyframes pass-arrow-light {
+  0% { opacity: 0.55; }
+  45% { color: #b24917; opacity: 1; }
+  100% { opacity: 1; }
+}
+
+.pass-result-message {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  margin: 0.75em 0 0;
+  padding: 0.65em 0.75em;
+  border: 1px solid #92563e;
+  border-radius: 0.5em;
+  background: #ffede5;
+  color: #251306;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+.pass-result-message[data-accepted='true'] { background: #e3f3d8; }
+
+.pass-result-actions {
+  display: flex;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 0.55em;
+  margin-top: 0.75em;
+  font-size: 0.85em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pass-transfer[data-animate='true'] :is(.pass-transfer-card, .pass-transfer-arrows span) {
+    animation: none;
+  }
+}
