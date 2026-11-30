@@ -52,12 +52,13 @@ function writeTeams(teams: LocalTeam[]) {
   window.localStorage.setItem(storageKey, JSON.stringify(teams))
 }
 
-export function initializeMockTeam(leader: string, previousMemberId: string) {
+export function initializeMockTeam(leader: string, previousMemberId: string, member: string) {
   const teams = readTeams()
   const code = 'MOCKDB'
   const existing = teams.find((team) => team.code === code)
   if (existing) {
     if (existing.members.includes(previousMemberId)) renameTeamMember(previousMemberId, leader)
+    joinTeam(code, member)
     return
   }
 
@@ -65,7 +66,7 @@ export function initializeMockTeam(leader: string, previousMemberId: string) {
     code,
     name: '데베프',
     leader,
-    members: [leader],
+    members: [leader, member],
     tasks: [{
       id: Math.max(Date.now(), ...teams.flatMap((team) => team.tasks ?? []).map((task) => task.id + 1)),
       title: '발표하기',
