@@ -1,11 +1,14 @@
 import type { CharacterId } from './characters'
 import { settlementTime } from './config'
 import { activeLocalAccount, closeLocalSession, isLocalProfileLoggedOut, openLocalSession, personalStorageKey, storageForAccount } from './localSession'
-import { readTeams, renameTeamMember } from './localTeams'
+import { initializeMockTeam, readTeams, renameTeamMember } from './localTeams'
 
 const nicknameKey = 'somtodo.profile.nickname'
 const profileKey = 'somtodo.profile'
 const accountsKey = 'somtodo.localAccounts'
+const mockEmail = 'test@gmail.com'
+const mockAccountId = `mock:${mockEmail}`
+const mockNickname = '테스트'
 const dataKeys = ['somtodo.personalTodos', 'somtodo.dailyResults', 'somtodo.confirmedPlans', 'somtodo.restDays', 'somtodo.planAvailability']
 
 type Schedule = { effectiveFrom: string; time: string }
@@ -50,6 +53,7 @@ export async function registerLocalProfile(nickname: string, email: string, pass
   const normalizedEmail = normalizeEmail(email)
   const name = nickname.trim()
   if (!name || !normalizedEmail || !password) throw new Error('가입 정보를 입력해 주세요.')
+  if (normalizedEmail === mockEmail) return false
 
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const verifier = await passwordVerifier(password, salt)
@@ -59,7 +63,7 @@ export async function registerLocalProfile(nickname: string, email: string, pass
   const legacy = readStored<LocalProfile>(profileKey, {})
   const legacyName = window.localStorage.getItem(nicknameKey)
   const upgrade = !!legacy.email && normalizeEmail(legacy.email) === normalizedEmail
-  const nicknameUsed = accounts.some(({ id }) => window.localStorage.getItem(storageForAccount(nicknameKey, id)) === name)
+  const nicknameUsed = name === mockNickname || accounts.some(({ id }) => window.localStorage.getItem(storageForAccount(nicknameKey, id)) === name)
     || readTeams().some(({ members }) => members.includes(name))
   if (nicknameUsed && !(upgrade && name === legacyName)) throw new Error('이미 사용 중인 닉네임이에요.')
 
@@ -80,7 +84,21 @@ export async function registerLocalProfile(nickname: string, email: string, pass
 }
 
 export async function signInLocalProfile(email: string, password: string) {
-  const account = readStored<Account[]>(accountsKey, []).find((entry) => entry.email === normalizeEmail(email))
+  const normalizedEmail = normalizeEmail(email)
+  if (normalizedEmail === mockEmail && password === '1234') {
+    const accountProfileKey = storageForAccount(profileKey, mockAccountId)
+    const accountNicknameKey = storageForAccount(nicknameKey, mockAccountId)
+    const nickname = window.localStorage.getItem(accountNicknameKey) ?? mockNickname
+    if (window.localStorage.getItem(accountProfileKey) === null) {
+      window.localStorage.setItem(accountProfileKey, JSON.stringify({ email: mockEmail }))
+    }
+    window.localStorage.setItem(accountNicknameKey, nickname)
+    initializeMockTeam(nickname, mockAccountId)
+    openLocalSession(mockAccountId)
+    return true
+  }
+
+  const account = readStored<Account[]>(accountsKey, []).find((entry) => entry.email === normalizedEmail)
   if (!account) return false
   const verifier = await passwordVerifier(password, new Uint8Array(account.salt))
   if (verifier !== account.verifier) return false
@@ -99,7 +117,8 @@ export function saveProfileSettings(nickname: string, character: CharacterId, ti
   if (!nextNickname) throw new Error('닉네임을 입력해 주세요.')
   if (previousNickname !== nextNickname) {
     const currentAccount = activeLocalAccount()
-    if (readStored<Account[]>(accountsKey, []).some(({ id }) =>
+    const currentMockNickname = window.localStorage.getItem(storageForAccount(nicknameKey, mockAccountId)) ?? mockNickname
+    if ((currentAccount !== mockAccountId && nextNickname === currentMockNickname) || readStored<Account[]>(accountsKey, []).some(({ id }) =>
       id !== currentAccount && window.localStorage.getItem(storageForAccount(nicknameKey, id)) === nextNickname,
     )) throw new Error('이미 사용 중인 닉네임이에요.')
     renameTeamMember(previousNickname, nextNickname)
