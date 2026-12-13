@@ -3,17 +3,22 @@ import type { PlanTaskId } from '../dailyResults'
 import { deleteTaskAndUpdatePlan, isTaskInOpenPlan } from '../overdueSettlement'
 import '../styles/overdue-settlement.css'
 
-export default function DeleteTaskConfirmation({ title, id, dateKey, onCancel, onDelete, onDeleted }: {
+// serverInPlan을 넘기면 서버 데이터 모드: 서버가 알려 준 오늘 계획 포함 여부로 안내하고,
+// onDelete(서버 삭제)를 기다린 뒤 닫는다. 계획 항목 정리는 서버가 같은 트랜잭션에서 한다.
+export default function DeleteTaskConfirmation({ title, id, dateKey, onCancel, onDelete, onDeleted, serverInPlan }: {
   title: string
   id: PlanTaskId
   dateKey: string
   onCancel: () => void
-  onDelete: () => void
+  onDelete: () => void | Promise<void>
   onDeleted: () => void
+  serverInPlan?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState('')
-  const inPlan = isTaskInOpenPlan(dateKey, id)
+  const [busy, setBusy] = useState(false)
+  const serverMode = serverInPlan !== undefined
+  const inPlan = serverMode ? serverInPlan : isTaskInOpenPlan(dateKey, id)
 
   useEffect(() => {
     const element = dialog.current
@@ -21,10 +26,14 @@ export default function DeleteTaskConfirmation({ title, id, dateKey, onCancel, o
     return () => element?.close()
   }, [])
 
-  function confirm() {
+  async function confirm() {
+    if (busy) return
+    setBusy(true)
     try {
-      deleteTaskAndUpdatePlan(dateKey, id, onDelete)
+      if (serverMode) await onDelete()
+      else deleteTaskAndUpdatePlan(dateKey, id, () => void onDelete())
     } catch (failure) {
+      setBusy(false)
       setError(failure instanceof Error ? failure.message : '할 일을 삭제하지 못했습니다.')
       return
     }
@@ -47,7 +56,7 @@ export default function DeleteTaskConfirmation({ title, id, dateKey, onCancel, o
       {error && <p role="alert">{error}</p>}
       <footer className="settlement-actions">
         <button type="button" className="day-confirmation-cancel" onClick={onCancel}>취소</button>
-        <button type="button" onClick={confirm}>삭제</button>
+        <button type="button" onClick={() => void confirm()} disabled={busy}>삭제</button>
       </footer>
     </dialog>
   )
