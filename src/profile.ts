@@ -20,9 +20,10 @@ type LocalProfile = {
 type Account = {
   id: string
   email: string
+} & ({ provider: 'google' } | {
   salt: number[]
   verifier: string
-}
+})
 
 function readStored<T>(key: string, fallback: T): T {
   try {
@@ -51,6 +52,34 @@ async function passwordVerifier(password: string, salt: Uint8Array<ArrayBuffer>)
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits'])
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 210_000, hash: 'SHA-256' }, key, 256)
   return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+export function signInGoogleProfile(subject: string, email: string, name: string) {
+  const id = `google:${subject}`
+  const accounts = readStored<Account[]>(accountsKey, [])
+  const normalized = normalizeEmail(email)
+  if (!accounts.some(account => account.id === id)) {
+    if ([...accounts, ...mockAccounts].some(account => account.email === normalized)) {
+      return false
+    }
+    const used = new Set([
+      ...mockAccounts.map(readMockNickname),
+      ...accounts.map(account => window.localStorage.getItem(storageForAccount(nicknameKey, account.id))),
+      ...readTeams().flatMap(team => team.members),
+      window.localStorage.getItem(nicknameKey),
+      '게스트',
+    ])
+    const base = name.trim().slice(0, 30) || '솜이'
+    let nickname = base
+    for (let n = 2; used.has(nickname); n++) nickname = `${base} ${n}`
+    window.localStorage.setItem(storageForAccount(nicknameKey, id), nickname)
+    accounts.push({ id, email: normalized, provider: 'google' })
+  }
+  const key = storageForAccount(profileKey, id)
+  window.localStorage.setItem(key, JSON.stringify({ ...readStored<LocalProfile>(key, {}), email }))
+  window.localStorage.setItem(accountsKey, JSON.stringify(accounts))
+  openLocalSession(id)
+  return true
 }
 
 export async function registerLocalProfile(nickname: string, email: string, password: string, character: CharacterId) {
@@ -104,7 +133,7 @@ export async function signInLocalProfile(email: string, password: string) {
   }
 
   const account = readStored<Account[]>(accountsKey, []).find((entry) => entry.email === normalizedEmail)
-  if (!account) return false
+  if (!account || !('salt' in account)) return false
   const verifier = await passwordVerifier(password, new Uint8Array(account.salt))
   if (verifier !== account.verifier) return false
   openLocalSession(account.id)
