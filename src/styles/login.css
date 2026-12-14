@@ -109,3 +109,24 @@
     min-width: 5.5rem;
   }
 }
+
+.login-panel:has(.google-login) {
+  margin-block: 4.5rem;
+}
+
+.google-login {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  inset-inline: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+
+.google-login span {
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #fff0cc;
+  font-size: 0.875rem;
+  text-align: center;
+}

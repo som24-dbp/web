@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { signInLocalProfile } from '../profile'
+import GoogleLogin from '../components/GoogleLogin'
 import CampusLogo from '../components/CampusLogo'
 import close from '../assets/login-close.svg'
 import submit from '../assets/login-submit.svg'
@@ -60,6 +61,7 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
             <img src={submit} alt="로그인" />
           </button>
         </form>
+        {!previewFailure && !busy && <GoogleLogin />}
       </section>
     </main>
   )
