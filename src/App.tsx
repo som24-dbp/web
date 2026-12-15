@@ -9,6 +9,7 @@ import { LevelChangePreview } from './components/LevelChange'
 import { PassResultPreview } from './components/PassResult'
 import Growth from './pages/Growth'
 import Home from './pages/Home'
+import SignUp from './pages/SignUp'
 import Join from './pages/Join'
 import Login from './pages/Login'
 import MyTodo from './pages/MyTodo'
@@ -19,7 +20,7 @@ import TeamPass from './pages/TeamPass'
 import { pages } from './pages/pages'
 
 // 로그인 없이 볼 수 있는 화면
-const publicPaths = ['#/', '#/login', '']
+const publicPaths = ['#/', '#/login', '#/join', '']
 
 function Session() {
   const { pathname } = useLocation()
@@ -48,7 +49,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         {import.meta.env.DEV && <Route path="/login/failure-preview" element={<Login previewFailure />} />}
         {/* 회원가입은 구글 로그인으로 하고, 처음 로그인하면 첫 설정으로 간다 */}
-        <Route path="/join" element={<Navigate to="/login" replace />} />
+        <Route path="/join" element={<SignUp />} />
         <Route path="/setup" element={<Session key="setup" />} />
         {import.meta.env.DEV && <Route path="/home/finish-preview" element={<FinishDayPreview />} />}
         {import.meta.env.DEV && <Route path="/home/level-preview" element={<LevelChangePreview />} />}

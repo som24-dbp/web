@@ -115,6 +115,6 @@ docs: README 실행 방법 추가
 
 ### Google 로그인
 
-Google Cloud에서 웹 애플리케이션용 OAuth 클라이언트를 만들고 승인된 JavaScript 원본에 개발 주소(예: `http://localhost:5173`)와 배포 주소를 등록합니다. `.env.local`에 `VITE_GOOGLE_CLIENT_ID`를 설정한 뒤 Vite를 재시작합니다. 배포 시에도 빌드 전에 설정하세요. 값이 없으면 버튼이 표시되지 않습니다. 클라이언트 보안 비밀번호는 넣지 마세요.
+Google Cloud에서 웹 애플리케이션용 OAuth 클라이언트를 만들고 승인된 JavaScript 원본에 개발 주소(예: `http://localhost:5173`)와 배포 주소를 등록합니다. `.env.local`에 `VITE_GOOGLE_CLIENT_ID`를 설정한 뒤 Vite를 재시작합니다. 배포 시에도 빌드 전에 설정하세요. 값이 없으면 서버의 `/somtodo/rest/user/google/start`로 이동하는 버튼을 표시합니다. 서버의 OAuth 콜백은 배포 도메인으로 연결되므로 로컬 테스트에서는 클라이언트 ID를 설정하세요. 클라이언트 보안 비밀번호는 넣지 마세요.
 
 서버가 발급한 nonce로 Google 로그인을 시작합니다. 서버는 ID 토큰을 검증한 뒤 JSESSIONID 쿠키로 세션을 유지합니다.

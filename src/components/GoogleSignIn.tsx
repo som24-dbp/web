@@ -5,7 +5,7 @@ import { pathAfterLogin, signInWithGoogle } from '../profile'
 
 // 구글 로그인 버튼 (Google Identity Services). 회원가입도 이 버튼으로 한다.
 // 서버와 같은 OAuth 클라이언트 ID를 .env.local의 VITE_GOOGLE_CLIENT_ID에 넣는다.
-const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
+const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()
 const scriptUrl = 'https://accounts.google.com/gsi/client'
 
 type CredentialResponse = { credential?: string }
@@ -45,9 +45,10 @@ function loadGoogleScript() {
   return scriptPromise
 }
 
-export default function GoogleSignIn() {
+export default function GoogleSignIn({ signup = false }: { signup?: boolean } = {}) {
   const buttonRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -78,10 +79,11 @@ export default function GoogleSignIn() {
           },
         })
         google.accounts.id.renderButton(buttonRef.current, {
-          theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', locale: 'ko',
+          theme: 'outline', size: 'large', text: signup ? 'signup_with' : 'signin_with', shape: 'pill', locale: 'ko',
         })
+        setReady(true)
       } catch {
-        if (!cancelled) setError('구글 로그인을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
+        if (!cancelled) setError('아래 버튼으로 구글 로그인을 진행해 주세요.')
       }
     }
 
@@ -89,14 +91,17 @@ export default function GoogleSignIn() {
     return () => {
       cancelled = true
     }
-  }, [navigate])
-
-  if (!clientId) return null
+  }, [navigate, signup])
 
   return (
     <div className="login-google">
       <div ref={buttonRef} />
       {error && <p className="login-google-error" role="alert">{error}</p>}
+      {(!ready || error) && (
+        <a className="google-redirect" href="/somtodo/rest/user/google/start">
+          {signup ? 'Google로 가입하기' : 'Google로 로그인'}
+        </a>
+      )}
     </div>
   )
 }
