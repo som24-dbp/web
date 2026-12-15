@@ -1,141 +1,103 @@
-import type { CharacterId } from './characters'
+// 로그인한 회원 정보. 서버 세션이 기준이고, 화면에서 바로 읽을 수 있도록 마지막으로 받은 회원 정보를
+// sessionStorage에 보관한다. 회원가입은 구글 로그인으로만 하고, 이메일 로그인은 테스트 계정용이다.
+import { getMe, loginWithEmail, loginWithGoogle, logout, setupProfile } from './api/auth'
+import { isApiError } from './api/client'
+import type { User } from './api/types'
+import { characterFromServer, characterToServer, type CharacterId } from './characters'
 import { settlementTime } from './config'
-import { activeLocalAccount, closeLocalSession, isLocalProfileLoggedOut, openLocalSession, personalStorageKey, storageForAccount } from './localSession'
-import { initializeMockTeam, readTeams, renameTeamMember } from './localTeams'
+import { clearHome } from './homeStore'
+import { closeLocalSession, isLocalProfileLoggedOut, openLocalSession } from './localSession'
 
-const nicknameKey = 'somtodo.profile.nickname'
-const profileKey = 'somtodo.profile'
-const accountsKey = 'somtodo.localAccounts'
-const mockLeader = { email: 'test@gmail.com', id: 'mock:test@gmail.com', nickname: '테스트' }
-const mockMember = { email: 'test2@gmail.com', id: 'mock:test2@gmail.com', nickname: '테스트2' }
-const mockAccounts = [mockLeader, mockMember]
-const dataKeys = ['somtodo.personalTodos', 'somtodo.dailyResults', 'somtodo.confirmedPlans', 'somtodo.restDays', 'somtodo.planAvailability']
+const userKey = 'somtodo.currentUser'
 
-type Schedule = { effectiveFrom: string; time: string }
-type LocalProfile = {
-  email?: string
-  character?: CharacterId
-  schedule?: Schedule[]
-}
-type Account = {
-  id: string
-  email: string
-  salt: number[]
-  verifier: string
-}
+type CachedUser = Pick<User, 'id' | 'email' | 'nickname' | 'characterType' | 'setupDone'>
+  & Partial<Pick<User, 'level' | 'growthPoint' | 'streakDays' | 'lastSettledDate'>>
 
-function readStored<T>(key: string, fallback: T): T {
+export function currentUser(): CachedUser | null {
+  if (typeof window === 'undefined') return null
   try {
-    return JSON.parse(window.localStorage.getItem(key) ?? 'null') ?? fallback
+    return JSON.parse(window.sessionStorage.getItem(userKey) ?? 'null')
   } catch {
-    return fallback
+    return null
   }
 }
 
-export function readProfile() {
-  return readStored<LocalProfile>(personalStorageKey(profileKey), {})
+function saveUser(user: CachedUser) {
+  // 다른 회원으로 바뀌면 이전 회원의 홈 요약을 지운다
+  if (currentUser()?.id !== user.id) clearHome()
+  window.sessionStorage.setItem(userKey, JSON.stringify(user))
+  // 아직 서버로 옮기지 않은 화면의 로컬 데이터는 회원 ID별로 나눠 둔다
+  openLocalSession('user:' + user.id)
+  return user
+}
+
+function clearUser() {
+  window.sessionStorage.removeItem(userKey)
+  clearHome()
+  closeLocalSession()
+}
+
+// 로그인 후 이동할 화면: 첫 설정 전이면 첫 설정, 아니면 홈
+export function pathAfterLogin(user: CachedUser) {
+  return user.setupDone ? '/home' : '/setup'
+}
+
+// 테스트 계정 이메일 로그인. 이메일·비밀번호가 틀리면 null
+export async function signIn(email: string, password: string) {
+  try {
+    const { user } = await loginWithEmail(email.trim(), password)
+    return saveUser(user)
+  } catch (error) {
+    if (isApiError(error, 'INVALID_CREDENTIALS') || isApiError(error, 'VALIDATION_ERROR')) return null
+    throw error
+  }
+}
+
+// 구글 로그인 (처음이면 계정이 만들어지고 setupDone이 false)
+export async function signInWithGoogle(credential: string) {
+  const { user } = await loginWithGoogle(credential)
+  return saveUser(user)
+}
+
+// 새로고침 후 서버 세션으로 회원 정보 다시 받기. 로그인되어 있지 않으면 null
+export async function refreshCurrentUser() {
+  try {
+    const { user } = await getMe()
+    return saveUser(user)
+  } catch (error) {
+    if (isApiError(error, 'UNAUTHENTICATED')) {
+      window.sessionStorage.removeItem(userKey)
+      return null
+    }
+    throw error
+  }
+}
+
+export async function completeSetup(nickname: string, character: CharacterId) {
+  const { user } = await setupProfile(nickname.trim(), characterToServer(character))
+  return saveUser(user)
+}
+
+export async function logOut() {
+  try {
+    await logout()
+  } finally {
+    clearUser()
+  }
+}
+
+export function readProfile(): { email?: string; character?: CharacterId } {
+  const user = currentUser()
+  return user ? { email: user.email, character: characterFromServer(user.characterType) } : {}
 }
 
 export function readNickname() {
-  if (isLocalProfileLoggedOut()) return ''
-  return window.localStorage.getItem(personalStorageKey(nicknameKey)) ?? ''
+  return currentUser()?.nickname ?? ''
 }
 
-const normalizeEmail = (email: string) => email.trim().toLowerCase()
-
-function readMockNickname(account: typeof mockLeader) {
-  return window.localStorage.getItem(storageForAccount(nicknameKey, account.id)) ?? account.nickname
+// 결산 시각은 모든 회원 오전 4시 고정
+export function readSettlementTime(_dateKey?: string) {
+  return settlementTime
 }
 
-async function passwordVerifier(password: string, salt: Uint8Array<ArrayBuffer>) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits'])
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 210_000, hash: 'SHA-256' }, key, 256)
-  return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, '0')).join('')
-}
-
-export async function registerLocalProfile(nickname: string, email: string, password: string, character: CharacterId) {
-  const normalizedEmail = normalizeEmail(email)
-  const name = nickname.trim()
-  if (!name || !normalizedEmail || !password) throw new Error('가입 정보를 입력해 주세요.')
-  if (mockAccounts.some((account) => account.email === normalizedEmail)) return false
-
-  const salt = crypto.getRandomValues(new Uint8Array(16))
-  const verifier = await passwordVerifier(password, salt)
-  const accounts = readStored<Account[]>(accountsKey, [])
-  if (accounts.some((account) => account.email === normalizedEmail)) return false
-
-  const legacy = readStored<LocalProfile>(profileKey, {})
-  const legacyName = window.localStorage.getItem(nicknameKey)
-  const upgrade = !!legacy.email && normalizeEmail(legacy.email) === normalizedEmail
-  const nicknameUsed = mockAccounts.some((account) => readMockNickname(account) === name)
-    || accounts.some(({ id }) => window.localStorage.getItem(storageForAccount(nicknameKey, id)) === name)
-    || readTeams().some(({ members }) => members.includes(name))
-  if (nicknameUsed && !(upgrade && name === legacyName)) throw new Error('이미 사용 중인 닉네임이에요.')
-
-  const account = { id: crypto.randomUUID(), email: normalizedEmail, salt: Array.from(salt), verifier }
-  const profile = { email: email.trim(), character, schedule: upgrade ? legacy.schedule : undefined }
-  window.localStorage.setItem(storageForAccount(profileKey, account.id), JSON.stringify(profile))
-  window.localStorage.setItem(storageForAccount(nicknameKey, account.id), name)
-  if (upgrade) {
-    for (const key of dataKeys) {
-      const value = window.localStorage.getItem(key)
-      if (value !== null) window.localStorage.setItem(storageForAccount(key, account.id), value)
-    }
-    if (legacyName && legacyName !== name) renameTeamMember(legacyName, name)
-  }
-  window.localStorage.setItem(accountsKey, JSON.stringify([...accounts, account]))
-  openLocalSession(account.id)
-  return true
-}
-
-export async function signInLocalProfile(email: string, password: string) {
-  const normalizedEmail = normalizeEmail(email)
-  const mockAccount = mockAccounts.find((account) => account.email === normalizedEmail)
-  if (mockAccount && password === '1234') {
-    const accountProfileKey = storageForAccount(profileKey, mockAccount.id)
-    const accountNicknameKey = storageForAccount(nicknameKey, mockAccount.id)
-    if (window.localStorage.getItem(accountProfileKey) === null) {
-      window.localStorage.setItem(accountProfileKey, JSON.stringify({ email: mockAccount.email }))
-    }
-    window.localStorage.setItem(accountNicknameKey, readMockNickname(mockAccount))
-    initializeMockTeam(readMockNickname(mockLeader), mockLeader.id, readMockNickname(mockMember))
-    openLocalSession(mockAccount.id)
-    return true
-  }
-
-  const account = readStored<Account[]>(accountsKey, []).find((entry) => entry.email === normalizedEmail)
-  if (!account) return false
-  const verifier = await passwordVerifier(password, new Uint8Array(account.salt))
-  if (verifier !== account.verifier) return false
-  openLocalSession(account.id)
-  return true
-}
-
-export function readSettlementTime(dateKey: string, profile = readProfile()) {
-  return (profile.schedule ?? []).filter(({ effectiveFrom }) => effectiveFrom <= dateKey).at(-1)?.time ?? settlementTime
-}
-
-export function saveProfileSettings(nickname: string, character: CharacterId, time: string, today: string) {
-  const profile = readProfile()
-  const previousNickname = readNickname() || '게스트'
-  const nextNickname = nickname.trim()
-  if (!nextNickname) throw new Error('닉네임을 입력해 주세요.')
-  if (previousNickname !== nextNickname) {
-    const currentAccount = activeLocalAccount()
-    if (mockAccounts.some((account) => account.id !== currentAccount && readMockNickname(account) === nextNickname)
-      || readStored<Account[]>(accountsKey, []).some(({ id }) =>
-      id !== currentAccount && window.localStorage.getItem(storageForAccount(nicknameKey, id)) === nextNickname,
-    )) throw new Error('이미 사용 중인 닉네임이에요.')
-    renameTeamMember(previousNickname, nextNickname)
-  }
-
-  const nextDate = new Date(`${today}T00:00:00Z`)
-  nextDate.setUTCDate(nextDate.getUTCDate() + 1)
-  const tomorrow = nextDate.toISOString().slice(0, 10)
-  const schedule = (profile.schedule ?? []).filter(({ effectiveFrom }) => effectiveFrom < tomorrow)
-  if (time !== readSettlementTime(today, profile)) schedule.push({ effectiveFrom: tomorrow, time })
-  window.localStorage.setItem(personalStorageKey(profileKey), JSON.stringify({ ...profile, character, schedule }))
-  window.localStorage.setItem(personalStorageKey(nicknameKey), nextNickname)
-}
-
-export { closeLocalSession as logOutLocalProfile, isLocalProfileLoggedOut }
+export { isLocalProfileLoggedOut }
