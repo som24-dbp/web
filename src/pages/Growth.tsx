@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import emptyCat from '../assets/home-empty-cat.svg'
-import DailyReport from '../components/DailyReport'
-import {
-  dateKeyFormat, levelProgress, earnedPoints, formatPointChange, growthTotal, previousDate,
-  readRestDays, readResults, resultTasks, shortDateFormat, weekdayFormat, type DailyResult,
-} from '../dailyResults'
+import { ReportDetail } from '../components/DailyReport'
+import { listReports } from '../api/plan'
+import type { DailyReportSummary } from '../api/types'
+import { useResource } from '../api/useResource'
+import { useHome } from '../homeStore'
+import { businessDateKey } from '../personalTodos'
+import { formatPointChange, shortDateFormat, weekdayFormat } from '../dailyResults'
 import CampusDashboard, { useCampusClock } from '../layouts/CampusDashboard'
 import '../styles/growth.css'
 
@@ -18,14 +20,12 @@ const legend = {
   empty: '기록 없음',
 } as const
 
-function daySummary(result?: DailyResult, rest = false) {
-  const eligible = result ? resultTasks(result).filter(({ passedTo }) => !passedTo) : []
-  const incomplete = eligible.filter(({ id }) => result?.statuses[id] !== 'done')
-  const done = eligible.length - incomplete.length
-  const status: keyof typeof legend = result?.outcome === 'empty' ? 'empty' : result?.outcome === 'rest' ? 'rest' : result
-    ? done === 0 ? 'incomplete' : incomplete.length ? 'partial' : 'complete'
-    : rest ? 'rest' : 'empty'
-  return { status, done, total: eligible.length, incomplete }
+function daySummary(result?: DailyReportSummary, rest = false): keyof typeof legend {
+  if (rest || result?.rest) return 'rest'
+  if (!result) return 'empty'
+  if (!result.targetCount && result.pointChange === 0) return 'empty'
+  if (!result.doneCount) return 'incomplete'
+  return result.doneCount === result.targetCount ? 'complete' : 'partial'
 }
 
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`)
@@ -33,19 +33,22 @@ const asKey = (date: Date) => date.toISOString().slice(0, 10)
 
 export default function Growth() {
   const now = useCampusClock()
-  const currentDay = dateKeyFormat.format(now)
-  const [results] = useState(readResults)
-  const [rests] = useState(readRestDays)
+  const currentDay = businessDateKey(now)
+  const home = useHome()
+  const { data: results, fallback } = useResource(currentDay, async () =>
+    Object.fromEntries((await listReports()).map(report => [report.date, report])))
   const [selected, setSelected] = useState(currentDay)
   const [showReport, setShowReport] = useState(false)
   const month = asDate(`${selected.slice(0, 7)}-01`)
   const year = month.getUTCFullYear()
   const monthIndex = month.getUTCMonth()
   const days = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate()
+  if (!results) return <CampusDashboard now={now}>{fallback}</CampusDashboard>
   const result = results[selected]
-  const summary = daySummary(result, rests.includes(selected))
-  const points = growthTotal(results)
-  const { level, streak } = levelProgress(results, results[currentDay] ? currentDay : previousDate(currentDay))
+  const summary = daySummary(result, selected === currentDay && home?.today.rest)
+  const points = home?.character.growthPoint ?? 0
+  const level = home?.character.level ?? 1
+  const streak = home?.character.streakDays ?? 0
   const selectedDate = asDate(selected)
 
   function changeMonth(offset: number) {
@@ -73,7 +76,7 @@ export default function Growth() {
           </div>
         </section>
       ) : showReport && result ? (
-        <DailyReport dateKey={selected} results={results} result={result} onClose={() => setShowReport(false)} />
+        <ReportDetail date={selected} onClose={() => setShowReport(false)} />
       ) : (
         <section className="today-plan daily-report growth-calendar" aria-labelledby="growth-title">
           <Link className="report-back growth-back" to="/home">◀ 뒤로</Link>
@@ -99,7 +102,7 @@ export default function Growth() {
             {Array.from({ length: days }, (_, index) => {
               const day = index + 1
               const key = asKey(new Date(Date.UTC(year, monthIndex, day)))
-              const { status } = daySummary(results[key], rests.includes(key))
+              const status = daySummary(results[key], key === currentDay && home?.today.rest)
               return (
                 <button
                   key={key}
@@ -116,12 +119,12 @@ export default function Growth() {
           <div className="growth-summary">
             <div>
               <strong>
-                {shortDateFormat.format(selectedDate)} ({weekdayFormat.format(selectedDate)}) · {legend[summary.status]}
-                {result && ` · ${formatPointChange(earnedPoints(result))}P`}
+                {shortDateFormat.format(selectedDate)} ({weekdayFormat.format(selectedDate)}) · {legend[summary]}
+                {result && ` · ${formatPointChange(result.pointChange)}P`}
               </strong>
               {result && (
-                <p>완료 {summary.done} / {summary.total} · 미완료 {summary.incomplete.length}개
-                  {summary.incomplete.length > 0 && ` (${summary.incomplete.map(({ title }) => title).join(', ')})`}
+                <p>완료 {result.doneCount} / {result.targetCount} · 미완료 {result.targetCount - result.doneCount}개
+                  {result.settleType === 'AUTO' && ' · 자동 결산'}
                 </p>
               )}
             </div>

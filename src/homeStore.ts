@@ -13,19 +13,23 @@ function emit() {
 }
 
 export function refreshHome() {
-  loading ??= getHome()
+  if (loading) return loading
+  const pending = getHome()
     .then((data) => {
+      if (loading !== pending) return
       home = data
       emit()
     })
     .catch(() => undefined) // 로그인 풀림(401)은 API 클라이언트가 로그인 화면으로 보낸다
     .finally(() => {
-      loading = null
+      if (loading === pending) loading = null
     })
-  return loading
+  loading = pending
+  return pending
 }
 
 export function clearHome() {
+  loading = null
   home = null
   emit()
 }

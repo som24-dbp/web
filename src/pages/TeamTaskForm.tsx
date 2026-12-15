@@ -1,20 +1,22 @@
 import DeleteTaskConfirmation from '../components/DeleteTaskConfirmation'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { dateKeyFormat, type TaskStatus } from '../dailyResults'
-import { deleteTeamTask, saveTeamTask, type LocalTeam, type TeamTask } from '../localTeams'
+import { businessDateKey } from '../personalTodos'
+import type { TeamDetail, Todo, TodoStatus } from '../api/types'
+import { createTeamTask, updateTeamTask, deleteTeamTask } from '../api/team'
 import '../styles/my-todo.css'
 
-export const teamTaskStatuses = { todo: '예정', doing: '진행 중', done: '완료' } satisfies Record<TaskStatus, string>
+export const teamTaskStatuses = { PLANNED: '예정', IN_PROGRESS: '진행 중', COMPLETED: '완료' } satisfies Record<TodoStatus, string>
 
-export default function TeamTaskForm({ team, task, actor }: { team: LocalTeam; task?: TeamTask; actor: string }) {
+export default function TeamTaskForm({ team, task }: { team: TeamDetail; task?: Todo }) {
   const navigate = useNavigate()
   const [importance, setImportance] = useState(task?.importance ?? 3)
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const teamPath = `/team/${team.code}`
+  const teamPath = `/team/${team.id}`
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [busy, setBusy] = useState(false)
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     const title = String(data.get('title') ?? '').trim()
@@ -22,16 +24,20 @@ export default function TeamTaskForm({ team, task, actor }: { team: LocalTeam; t
       setError('작업명을 입력해 주세요.')
       return
     }
+    if (busy) return
+    setBusy(true)
     try {
-      saveTeamTask(team.code, actor, {
-        title,
-        dueDate: String(data.get('dueDate') ?? ''),
-        importance,
-        assignee: String(data.get('assignee') ?? ''),
-        status: task?.assignee === actor ? data.get('status') as TaskStatus : task?.status ?? 'todo',
-      }, task?.id)
+      const input = {
+        title, importance,
+        description: String(data.get('description') ?? '').trim() || null,
+        dueDate: String(data.get('dueDate') ?? '') || null,
+        assigneeId: String(data.get('assignee') ?? ''),
+      }
+      if (task) await updateTeamTask(team.id, task.id, input)
+      else await createTeamTask(team.id, input)
       navigate(teamPath, { replace: true })
     } catch (failure) {
+      setBusy(false)
       setError(failure instanceof Error ? failure.message : '작업을 저장하지 못했습니다.')
     }
   }
@@ -50,11 +56,15 @@ export default function TeamTaskForm({ team, task, actor }: { team: LocalTeam; t
       <form className="todo-form" onSubmit={submit}>
         <label className="todo-field">
           <span>작업명</span>
-          <input name="title" defaultValue={task?.title} maxLength={120} required />
+          <input name="title" defaultValue={task?.title} maxLength={200} required />
+        </label>
+        <label className="todo-field">
+          <span>메모</span>
+          <textarea name="description" rows={2} maxLength={2000} defaultValue={task?.description ?? ''} />
         </label>
         <label className="todo-field">
           <span>마감일</span>
-          <input name="dueDate" type="date" defaultValue={task?.dueDate} />
+          <input name="dueDate" type="date" defaultValue={task?.dueDate ?? ''} />
         </label>
         <div className="todo-field">
           <span id="team-task-importance">중요도</span>
@@ -73,41 +83,25 @@ export default function TeamTaskForm({ team, task, actor }: { team: LocalTeam; t
           <div>
             <div className="team-assignees" role="radiogroup" aria-labelledby="team-assignee">
               {team.members.map((member) => (
-                <label key={member}>
-                  <input name="assignee" type="radio" value={member} defaultChecked={(task?.assignee ?? team.leader) === member} required />
-                  <span>{member}{member === team.leader && ' (팀장)'}</span>
+                <label key={member.userId}>
+                  <input name="assignee" type="radio" value={member.userId} defaultChecked={(task?.owner.id ?? team.leader.id) === member.userId} required />
+                  <span>{member.nickname}{member.userId === team.leader.id && ' (팀장)'}</span>
                 </label>
               ))}
             </div>
             <small>필수 · 한 명만 선택</small>
           </div>
         </div>
-        {task?.assignee === actor && (
-          <div className="todo-field">
-            <span id="team-task-status">상태</span>
-            <div>
-              <div className="todo-status team-task-status" role="radiogroup" aria-labelledby="team-task-status">
-                {Object.entries(teamTaskStatuses).map(([value, label]) => (
-                  <label key={value}>
-                    <input type="radio" name="status" value={value} defaultChecked={task.status === value} />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
-              <small>담당자만 상태 변경 가능</small>
-            </div>
-          </div>
-        )}
         {error && <p className="team-error" role="alert">{error}</p>}
         <footer className="today-plan-footer team-task-footer">
           {task && <button type="button" className="team-task-delete" onClick={() => setConfirmDelete(true)}>작업 삭제</button>}
           <Link className="team-link" to={teamPath}>취소</Link>
-          <button type="submit">저장</button>
+          <button type="submit" disabled={busy}>저장</button>
         </footer>
       </form>
       {task && confirmDelete && (
-        <DeleteTaskConfirmation title={task.title} id={task.id} dateKey={dateKeyFormat.format(new Date())}
-          onCancel={() => setConfirmDelete(false)} onDelete={() => deleteTeamTask(team.code, actor, task.id)}
+        <DeleteTaskConfirmation title={task.title} id={task.id} dateKey={businessDateKey()} serverInPlan={task.inTodayPlan}
+          onCancel={() => setConfirmDelete(false)} onDelete={async () => { await deleteTeamTask(team.id, task.id) }}
           onDeleted={() => navigate(teamPath, { replace: true })} />
       )}
     </section>

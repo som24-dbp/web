@@ -64,13 +64,14 @@ export default function GoogleSignIn() {
           client_id: clientId,
           nonce,
           callback: async ({ credential }) => {
+            if (cancelled) return
             if (!credential) {
               setError('구글 로그인을 완료하지 못했어요.')
               return
             }
             try {
               const user = await signInWithGoogle(credential)
-              navigate(pathAfterLogin(user), { replace: true })
+              if (!cancelled) navigate(pathAfterLogin(user), { replace: true })
             } catch (failure) {
               setError(failure instanceof Error ? failure.message : '구글 로그인에 실패했어요.')
             }
@@ -84,7 +85,7 @@ export default function GoogleSignIn() {
       }
     }
 
-    void setUp()
+    queueMicrotask(() => { if (!cancelled) void setUp() })
     return () => {
       cancelled = true
     }

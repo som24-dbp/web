@@ -1,21 +1,22 @@
+import OverdueSettlement from '../components/OverdueSettlement'
+import { currentUser } from '../profile'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import AddPlanTasks from '../components/AddPlanTasks'
 import RestDayConfirmation from '../components/RestDayConfirmation'
 import FinishDayConfirmation from '../components/FinishDayConfirmation'
 import LevelChange from '../components/LevelChange'
-import OverdueSettlement from '../components/OverdueSettlement'
-import { readConfirmedPlan, saveConfirmedPlan, settleOverdue } from '../overdueSettlement'
 import DailyReport from '../components/DailyReport'
+import { useResource, messageOf } from '../api/useResource'
+import * as plans from '../api/plan'
+import { changeTeamTaskStatus } from '../api/team'
+import { changeTodoStatus } from '../api/todo'
+import type { DailyReport as Report, TodayPlan as Plan, TodoStatus } from '../api/types'
+import { refreshHome } from '../homeStore'
+import { businessDateKey } from '../personalTodos'
+import { settlementTime } from '../config'
 import emptyCat from '../assets/home-empty-cat.svg'
-import {
-  applyAcceptedPasses, dateKeyFormat, growthTotal, levelProgress, planTasks, previousDate, readRestDays, readResults, resultTasks, shortDateFormat,
-  statuses, weekdayFormat, weeklyRestCount, weeklyRestLimit, writeRestDay, writeResults,
-  type DailyResult, type DailyResults, type PlanTaskId, type TaskStatus,
-} from '../dailyResults'
-import { readPersonalTodos, savePersonalTodo } from '../personalTodos'
-import { setTeamTaskStatus } from '../localTeams'
-import { readNickname, readSettlementTime } from '../profile'
+import { shortDateFormat, weekdayFormat, weeklyRestCount, type PlanTaskId } from '../dailyResults'
 import CampusDashboard, { useCampusClock } from '../layouts/CampusDashboard'
 
 function deadline(date: Date, days?: number) {
@@ -29,118 +30,108 @@ const confirmedTimeFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 })
 
-function TodayPlan({ dateKey, results, onSave }: {
-  dateKey: string
-  results: DailyResults
-  onSave: (result: DailyResult) => void
-}) {
+const statuses = { PLANNED: '미완료', IN_PROGRESS: '진행 중', COMPLETED: '완료' }
+
+function TodayPlan({ initial }: { initial: Plan }) {
   const { state } = useLocation()
-  const result = results[dateKey]
-  const [storedPlan, setStoredPlan] = useState(() => readConfirmedPlan(dateKey))
-  const settlementTime = readSettlementTime(dateKey)
-  const nickname = readNickname() || '게스트'
-  const currentTasks = planTasks(nickname, dateKey)
-  const handedOff = storedPlan
-    ? applyAcceptedPasses(resultTasks(storedPlan), storedPlan.confirmedAt, Date.now(), nickname).filter(({ passedTo }) => passedTo)
-    : []
-  const handedOffById = new Map(handedOff.map((task) => [task.id, task]))
-  const currentIds = new Set(currentTasks.map(({ id }) => id))
-  const legacyTasks = storedPlan
-    ? resultTasks(storedPlan).filter(({ id, teamCode, personalId }) => !currentIds.has(id) && !teamCode && !personalId)
-    : []
-  const tasks = result ? resultTasks(result) : [
-    ...currentTasks.map((task) => handedOffById.get(task.id) ?? task),
-    ...handedOff.filter(({ id }) => !currentIds.has(id)),
-    ...legacyTasks,
-  ]
-  const [statusError, setStatusError] = useState('')
-  const carried = results[previousDate(dateKey)]?.carried ?? []
-  const [selected, setSelected] = useState(() => result?.selected ?? storedPlan?.selected ?? carried.filter((id) => currentIds.has(id)))
-  const [confirmedAt, setConfirmedAt] = useState(() => {
-    const timestamp = result?.confirmedAt || storedPlan?.confirmedAt
-    return timestamp ? new Date(timestamp) : undefined
-  })
-  const [rest, setRest] = useState(() => readRestDays().includes(dateKey))
-  const [showReport, setShowReport] = useState(false)
-  const [showLevelChange, setShowLevelChange] = useState(false)
-  const [confirmFinish, setConfirmFinish] = useState(false)
+  const [plan, setPlan] = useState(initial)
+  const [selected, setSelected] = useState<string[]>([])
+  const [adding, setAdding] = useState(!!state?.reopenPlan)
   const [confirmRest, setConfirmRest] = useState(false)
-  const [restError, setRestError] = useState('')
-  const [added, setAdded] = useState(result?.added ?? storedPlan?.added ?? [])
-  const [taskStatuses, setTaskStatuses] = useState<Partial<Record<PlanTaskId, TaskStatus>>>(result?.statuses ?? storedPlan?.statuses ?? {})
-  const [adding, setAdding] = useState(() => !!storedPlan && !result && state?.reopenPlan === true)
-  const [suggested, setSuggested] = useState<PlanTaskId | undefined>(() =>
-    typeof state?.createdTodoId === 'string' ? `personal:${state.createdTodoId}` : undefined,
-  )
-  const finished = !!result
-  const draftTasks = tasks.filter(({ id, status }) => status !== 'done' || selected.includes(id))
-  const empty = !finished && !confirmedAt && !rest && draftTasks.length === 0
-  const today = new Date(`${dateKey}T00:00:00Z`)
-  const planned = tasks.filter(({ id }) => selected.includes(id) || added.includes(id))
-  const eligible = planned.filter(({ passedTo }) => !passedTo)
-  const completed = eligible.filter(({ id, status }) => (taskStatuses[id] ?? status) === 'done')
-  const unfinished = eligible.filter(({ id, status }) => (taskStatuses[id] ?? status) !== 'done')
-  const importantCount = (confirmedAt ? eligible : planned).filter(({ important }) => important).length
-  const importantCompleted = completed.filter(({ important }) => important).length
-  const available = currentTasks.filter(({ id, passedTo, status }) =>
-    !passedTo && status !== 'done' && !selected.includes(id) && !added.includes(id),
-  )
+  const [remaining, setRemaining] = useState(0)
+  const [confirmFinish, setConfirmFinish] = useState(false)
+  const [report, setReport] = useState<Report>()
+  const [showLevelChange, setShowLevelChange] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const { date: dateKey, rest, confirmed, settled: finished } = plan
+  const today = new Date(dateKey)
+  const confirmedAt = plan.confirmedAt && new Date(plan.confirmedAt)
+  const draftTasks = plan.candidates.filter(item => !item.inTodayPlan).map(item => ({
+    id: item.id, title: item.title, stars: item.importance, team: item.team?.name,
+    score: item.priorityScore, important: item.important, carried: item.carried,
+    dueIn: item.dueDate ? (Date.parse(item.dueDate) - Date.parse(dateKey)) / 86400000 : undefined,
+  }))
+  useEffect(() => {
+    if (busy || adding || report || finished) return
+    let active = true
+    function refresh() {
+      plans.getTodayPlan().then(next => {
+        if (!active) return
+        setPlan(next)
+        setSelected(ids => ids.filter(id => next.candidates.some(item => item.id === id && !item.inTodayPlan)))
+      }).catch(error => { if (active) setError(messageOf(error)) })
+    }
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refresh)
+    }
+  }, [busy, adding, report, finished])
 
-  function persistPlan(at: Date, additions: PlanTaskId[], changes: typeof taskStatuses) {
-    const snapshot = tasks.filter(({ id }) => selected.includes(id) || additions.includes(id))
-    const finalStatuses = Object.fromEntries(snapshot.map(({ id, status }) => [id, changes[id] ?? status ?? 'todo']))
-    const saved = { confirmedAt: at.toISOString(), selected, added: additions, statuses: finalStatuses, carried: [], taskSnapshot: snapshot, settlementAt: settlementTime }
-    saveConfirmedPlan(dateKey, saved)
-    setStoredPlan(saved)
-    return saved
+  const empty = !confirmed && !draftTasks.length
+  const eligible = plan.items.filter(item => item.result !== 'HANDED_OVER')
+  const completed = eligible.filter(item => item.todoStatus === 'COMPLETED')
+  const unfinished = eligible.filter(item => item.todoStatus !== 'COMPLETED')
+  const importantCount = (confirmed ? eligible : draftTasks.filter(item => selected.includes(item.id)))
+    .filter(item => item.important).length
+  const importantCompleted = completed.filter(item => item.important).length
+
+  function toggle(id: string) {
+    setSelected(ids => ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id])
   }
 
-  function toggle(id: PlanTaskId) {
-    setSelected((ids) => ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id])
-  }
-
-  const beforeLevel = levelProgress(results, previousDate(dateKey)).level
-  const after = levelProgress(results, dateKey)
-
-  function updateRest(next: boolean) {
+  async function run(action: () => Promise<void>) {
+    if (busy) return
+    setBusy(true)
+    setError('')
     try {
-      writeRestDay(dateKey, next)
-      setRest(next)
-      setRestError('')
-      setConfirmRest(false)
+      await action()
+      void refreshHome()
     } catch (failure) {
-      setConfirmRest(false)
-      setRestError(failure instanceof Error ? failure.message : '휴식일을 저장하지 못했습니다.')
+      setError(messageOf(failure))
+      // A second tab or another team member may have changed the plan.
+      try { setPlan(await plans.getTodayPlan()) } catch { /* keep the original error */ }
+    } finally {
+      setBusy(false)
     }
   }
 
+  function updateRest(mark: boolean) {
+    setConfirmRest(false)
+    void run(async () => setPlan(await (mark ? plans.markRestDay() : plans.cancelRestDay())))
+  }
+
   function finishDay() {
-    if (!confirmedAt || finished) return
-    const saved = persistPlan(confirmedAt, added, taskStatuses)
-    const nextLevel = levelProgress({ ...results, [dateKey]: saved }, dateKey).level
-    onSave(saved)
     setConfirmFinish(false)
+    void run(async () => {
+      const result = await plans.finishDay()
+      setReport(result)
+      setShowLevelChange(result.levelChange !== 'SAME')
+      setPlan(previous => ({ ...previous, settled: true }))
+    })
+  }
+
+  async function addItems(ids: PlanTaskId[]) {
+    try {
+      for (const id of ids) setPlan(await plans.addPlanItem(String(id)))
+    } catch (error) {
+      const latest = await plans.getTodayPlan().catch(() => null)
+      if (latest) setPlan(latest)
+      if (latest?.settled) setError(messageOf(error))
+      throw error
+    }
     setAdding(false)
-    if (beforeLevel !== nextLevel) setShowLevelChange(true)
-    else setShowReport(true)
+    void refreshHome()
   }
 
-  if (showLevelChange && result && beforeLevel !== after.level) {
-    return (
-      <section className="today-plan" aria-label="오늘의 계획">
-        <LevelChange before={beforeLevel} after={after.level} points={after.points} onContinue={() => {
-          setShowLevelChange(false)
-          setShowReport(true)
-        }} />
-      </section>
-    )
+  if (report && showLevelChange) {
+    return <section className="today-plan">
+      <LevelChange before={report.levelBefore} after={report.levelAfter} points={report.pointAfter}
+        onContinue={() => setShowLevelChange(false)} />
+    </section>
   }
-
-  if (showReport && result) {
-    return <DailyReport dateKey={dateKey} results={results} result={result}
-      onClose={() => setShowReport(false)}
-      onCarry={(ids) => onSave({ ...result, carried: ids })} />
-  }
+  if (report) return <DailyReport result={report} onClose={() => setReport(undefined)} />
 
   return (
     <section className="today-plan" aria-labelledby="today-plan-title">
@@ -153,51 +144,53 @@ function TodayPlan({ dateKey, results, onSave }: {
             {' · 결산 '}{settlementTime}
           </p>
         </div>
-        {confirmedAt ? !finished && (
-          <button type="button" className="today-plan-add" aria-expanded={adding} onClick={() => setAdding(true)}>
+        {!finished && (confirmed ? (
+          <button type="button" disabled={busy} className="today-plan-add" aria-expanded={adding} onClick={() => setAdding(true)}>
             + 할 일 추가
           </button>
-        ) : !finished && !empty && (
-          <button type="button" className="today-plan-rest" onClick={() => {
-            setRestError('')
+        ) : (
+          <button type="button" disabled={busy} className="today-plan-rest" onClick={() => {
             if (rest) updateRest(false)
-            else setConfirmRest(true)
+            else void run(async () => {
+              const reports = await plans.listReports()
+              setRemaining(Math.max(0, 1 - weeklyRestCount(dateKey, reports.filter(r => r.rest).map(r => r.date))))
+              setConfirmRest(true)
+            })
           }}>
             {rest ? '휴식일 취소' : '휴식일로 지정'}
           </button>
-        )}
+        ))}
       </header>
 
-      {restError && <p className="today-rest-error" role="alert">{restError}</p>}
+      {error && <p className="today-rest-error" role="alert">{error}</p>}
       {confirmRest && (
         <RestDayConfirmation
           dateKey={dateKey}
-          remaining={Math.max(0, weeklyRestLimit - weeklyRestCount(dateKey))}
+          remaining={remaining}
           onCancel={() => setConfirmRest(false)}
           onConfirm={() => updateRest(true)}
         />
       )}
-      {rest ? <p role="status">오늘은 휴식일입니다.</p> : empty ? (
+      {finished ? (
+        <div className="today-empty">
+          <h2>하루를 마쳤습니다.</h2>
+          <button disabled={busy} onClick={() => run(async () => setReport(await plans.getReport(dateKey)))}>성적표 보기</button>
+        </div>
+      ) : rest ? <p role="status">오늘은 휴식일입니다.</p> : empty ? (
         <div className="today-empty">
           <img src={emptyCat} alt="" />
           <h2>아직 할 일이 없어요</h2>
-          <p>계획을 세우려면 할 일이 하나 이상 있어야 해요.<br />할 일이 없는 날은 점수 변화 없이 지나가요 (0점).</p>
+          <p>계획을 세우려면 할 일이 하나 이상 있어야 해요.<br />마감일과 중요도를 입력하면 우선순위를 계산해요.</p>
           <Link to="/todos/new" state={{ fromEmptyPlan: true }}>+ 할 일 추가</Link>
         </div>
-      ) : confirmedAt ? (
+      ) : confirmed ? (
         <>
           {adding && !finished && (
             <AddPlanTasks
-              candidates={available}
-              suggested={suggested}
-              onClose={() => { setAdding(false); setSuggested(undefined) }}
-              onAdd={(ids) => {
-                const additions = [...added, ...ids]
-                persistPlan(confirmedAt, additions, taskStatuses)
-                setAdded(additions)
-                setAdding(false)
-                setSuggested(undefined)
-              }}
+              candidates={draftTasks}
+              suggested={state?.createdTodoId}
+              onClose={() => setAdding(false)}
+              onAdd={addItems}
             />
           )}
           <div className="today-progress">
@@ -206,64 +199,43 @@ function TodayPlan({ dateKey, results, onSave }: {
             <progress aria-label="오늘 계획 완료율" max={eligible.length || 1} value={completed.length} />
           </div>
           <ul className="today-tasks confirmed-tasks">
-            {[...eligible, ...planned.filter(({ passedTo }) => passedTo)].map((task) => (
-              <li className={task.passedTo ? 'passed-task' : undefined} key={task.id}>
-                <div>
-                  <span className="today-task-title">
-                    <strong>{task.title}</strong>
-                    {task.team && <span className="task-team">팀 · {task.team}</span>}
-                    {task.important && <span className="task-important">중요</span>}
-                    {added.includes(task.id) && <span>확정 후 추가</span>}
-                    {task.passedTo && <span>인계됨 → {task.passedTo}</span>}
-                  </span>
-                  <small>{task.passedTo ? '패스 수락됨 · 오늘 평가에서 제외' : (
-                    <>{'★'.repeat(task.stars) + '☆'.repeat(5 - task.stars)} {task.dueIn === undefined ? '마감 없음' : task.dueIn < 0 ? `D+${-task.dueIn}` : task.dueIn ? `D-${task.dueIn}` : 'D-day'}</>
-                  )}</small>
-                </div>
-                {!task.passedTo && (
-                  <select
-                    aria-label={`${task.title} 상태`}
-                    value={taskStatuses[task.id] ?? task.status ?? 'todo'}
-                    data-status={taskStatuses[task.id] ?? task.status ?? 'todo'}
-                    disabled={finished}
-                    onChange={(event) => {
-                      const value = event.target.value as TaskStatus
-                      try {
-                        if (task.teamCode && typeof task.id === 'number') setTeamTaskStatus(task.teamCode, nickname, task.id, value)
-                        if (task.personalId) {
-                          const todo = readPersonalTodos().find(({ id }) => id === task.personalId)
-                          if (todo) savePersonalTodo({ ...todo, status: value })
-                        }
-                        const changes = { ...taskStatuses, [task.id]: value }
-                        persistPlan(confirmedAt, added, changes)
-                        setTaskStatuses(changes)
-                        setStatusError('')
-                      } catch {
-                        setStatusError('할 일 상태를 저장하지 못했습니다.')
-                      }
-                    }}
-                  >
-                    {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                )}
-              </li>
-            ))}
+            {plan.items.map(item => {
+              const handed = item.result === 'HANDED_OVER'
+              const todoId = item.todoId
+              return (
+                <li className={handed ? 'passed-task' : undefined} key={item.id}>
+                  <div>
+                    <span className="today-task-title">
+                      <strong>{item.title}</strong>
+                      {item.teamId && <span className="task-team">팀 작업</span>}
+                      {item.important && <span className="task-important">중요</span>}
+                      {item.addedLate && <span>확정 후 추가</span>}
+                    </span>
+                    <small>{handed ? '인계됨 · 평가 제외' : item.scoreSnapshot != null && `확정 점수 ${item.scoreSnapshot}점`}</small>
+                  </div>
+                  {!handed && todoId && item.todoStatus && (
+                    <select aria-label={`${item.title} 상태`} value={item.todoStatus} disabled={busy}
+                      data-status={item.todoStatus === 'COMPLETED' ? 'done' : item.todoStatus === 'IN_PROGRESS' ? 'doing' : 'todo'}
+                      onChange={event => {
+                        const status = event.target.value as TodoStatus
+                        void run(async () => {
+                          if (item.teamId) await changeTeamTaskStatus(item.teamId, todoId, status)
+                          else await changeTodoStatus(todoId, status)
+                          setPlan(await plans.getTodayPlan())
+                        })
+                      }}>
+                      {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  )}
+                </li>
+              )
+            })}
           </ul>
-          {statusError && <p role="alert">{statusError}</p>}
           <footer className="today-plan-footer confirmed-footer">
-            {finished ? (
-              <><strong role="status">하루를 마쳤습니다.</strong><button type="button" onClick={() => setShowReport(true)}>성적표 보기</button></>
-            ) : (
-              <>
-                <span>결산 시각 {settlementTime}</span>
-                <button type="button" onClick={() => {
-                  if (unfinished.length) setConfirmFinish(true)
-                  else {
-                    try { finishDay() } catch { setStatusError('성적표를 저장하지 못했습니다.') }
-                  }
-                }}>하루 마치기</button>
-              </>
-            )}
+            <span>결산 시각 {settlementTime}</span>
+            <button type="button" disabled={busy} onClick={() => unfinished.length ? setConfirmFinish(true) : finishDay()}>
+              하루 마치기
+            </button>
           </footer>
           {confirmFinish && !finished && (
             <FinishDayConfirmation titles={unfinished.map(({ title }) => title)}
@@ -284,7 +256,7 @@ function TodayPlan({ dateKey, results, onSave }: {
                       <strong>{task.title}</strong>
                       {task.team && <span className="task-team">팀 · {task.team}</span>}
                       {task.important && <span className="task-important">중요</span>}
-                      {(task.carried || carried.includes(task.id)) && <span>어제 이월</span>}
+                      {task.carried && <span>어제 이월</span>}
                     </span>
                     <small><span aria-label={`별점 ${task.stars}점`}>{'★'.repeat(task.stars) + '☆'.repeat(5 - task.stars)}</span> {deadline(today, task.dueIn)} · {task.score}점</small>
                   </span>
@@ -294,11 +266,8 @@ function TodayPlan({ dateKey, results, onSave }: {
           </ul>
           <footer className="today-plan-footer">
             <span>{selected.length}개 선택 · 중요 {importantCount}개</span>
-            <button type="button" disabled={planned.length === 0} onClick={() => {
-              const started = new Date()
-              persistPlan(started, added, taskStatuses)
-              setConfirmedAt(started)
-            }}>
+            <button type="button" disabled={busy || !selected.length}
+              onClick={() => run(async () => setPlan(await plans.confirmPlan(selected)))}>
               계획 확정
             </button>
           </footer>
@@ -310,37 +279,20 @@ function TodayPlan({ dateKey, results, onSave }: {
 
 export default function Home() {
   const now = useCampusClock()
-  const [results, setResults] = useState(readResults)
-  const dateKey = dateKeyFormat.format(now)
-  const minute = Math.floor(now.getTime() / 60_000)
-  useEffect(() => {
-    const current = readResults()
-    const settled = settleOverdue(new Date(minute * 60_000), current)
-    if (settled !== current) {
-      writeResults(settled)
-      setResults(settled)
-    }
-  }, [minute])
-
-  const pending = Object.keys(results).filter((day) => results[day].automatic && !results[day].acknowledged).sort()
-
-  function acknowledge() {
-    const next = { ...results }
-    for (const day of pending) next[day] = { ...next[day], acknowledged: true }
-    writeResults(next)
-    setResults(next)
-  }
-
-  function saveResult(result: DailyResult) {
-    const next = { ...results, [dateKey]: result }
-    writeResults(next)
-    setResults(next)
-  }
+  const date = businessDateKey(now)
+  const { data, fallback } = useResource(date, plans.getTodayPlan)
+  const { data: reports } = useResource(date, plans.listReports)
+  const seenKey = `somtodo.lastAutoReport.${currentUser()?.id}`
+  const [seen, setSeen] = useState(() => localStorage.getItem(seenKey))
+  const recent = reports?.filter(report => report.settleType === 'AUTO' && (!seen || report.date > seen)) ?? []
 
   return (
-    <CampusDashboard now={now} growthPoints={growthTotal(results)} level={levelProgress(results).level}>
-      <TodayPlan key={dateKey} dateKey={dateKey} results={results} onSave={saveResult} />
-      {pending.length > 0 && <OverdueSettlement days={pending} results={results} onClose={acknowledge} />}
+    <CampusDashboard now={now}>
+      {data ? <TodayPlan key={data.date} initial={data} /> : fallback}
+      {data && recent.length > 0 && <OverdueSettlement reports={recent} onClose={() => {
+        setSeen(recent[0].date)
+        localStorage.setItem(seenKey, recent[0].date)
+      }} />}
     </CampusDashboard>
   )
 }

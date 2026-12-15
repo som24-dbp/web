@@ -6,7 +6,7 @@ import type { TeamPassRequest } from '../localTeams'
 import { readProfile } from '../profile'
 import '../styles/pass-result.css'
 
-export default function PassResult({ pass, animate }: { pass: TeamPassRequest; animate: boolean }) {
+export default function PassResult({ pass, animate }: { pass: Pick<TeamPassRequest, 'title' | 'status' | 'senderCharacter' | 'dueDate' | 'from'>; animate: boolean }) {
   const accepted = pass.status === 'accepted'
   const showAnimation = accepted && animate
   const requester = getCharacter(pass.senderCharacter ?? 'uniform')
