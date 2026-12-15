@@ -4,9 +4,6 @@ import { HashRouter, Navigate, Route, Routes, Outlet, useLocation } from 'react-
 import { onUnauthenticated } from './api/client'
 import { refreshCurrentUser } from './profile'
 import AppLayout from './layouts/AppLayout'
-import { FinishDayPreview } from './components/FinishDayConfirmation'
-import { LevelChangePreview } from './components/LevelChange'
-import { PassResultPreview } from './components/PassResult'
 import Growth from './pages/Growth'
 import Home from './pages/Home'
 import SignUp from './pages/SignUp'
@@ -47,14 +44,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Start />} />
         <Route path="/login" element={<Login />} />
-        {import.meta.env.DEV && <Route path="/login/failure-preview" element={<Login previewFailure />} />}
         {/* 회원가입은 구글 로그인으로 하고, 처음 로그인하면 첫 설정으로 간다 */}
         <Route path="/join" element={<SignUp />} />
         <Route path="/setup" element={<Session key="setup" />} />
-        {import.meta.env.DEV && <Route path="/home/finish-preview" element={<FinishDayPreview />} />}
-        {import.meta.env.DEV && <Route path="/home/level-preview" element={<LevelChangePreview />} />}
-        {import.meta.env.DEV && <Route path="/team/passes/preview" element={<PassResultPreview />} />}
-        {import.meta.env.DEV && <Route path="/team/passes/closed-preview" element={<TeamPass previewClosed />} />}
         <Route element={<Session />}>
           <Route path="/home" element={<Home />} />
           <Route path="/profile" element={<Profile />} />

@@ -1,6 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
-import CampusDashboard, { useCampusClock } from '../layouts/CampusDashboard'
 import { getCharacter } from '../characters'
 import { levelMinimums, promotionStreak } from '../config'
 import { readProfile } from '../profile'
@@ -43,16 +41,5 @@ export default function LevelChange({ before, after, points, onContinue }: {
         <button type="button" onClick={onContinue}>성적표 보기</button>
       </footer>
     </dialog>
-  )
-}
-
-export function LevelChangePreview() {
-  const now = useCampusClock()
-  const navigate = useNavigate()
-  return (
-    <CampusDashboard now={now} growthPoints={31} level={3}>
-      <div className="today-plan" aria-hidden="true" />
-      <LevelChange before={2} after={3} points={31} onContinue={() => navigate('/home')} />
-    </CampusDashboard>
   )
 }

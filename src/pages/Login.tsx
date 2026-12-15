@@ -8,9 +8,9 @@ import submit from '../assets/login-submit.svg'
 import '../styles/campus.css'
 import '../styles/login.css'
 
-export default function Login({ previewFailure = false }: { previewFailure?: boolean }) {
+export default function Login() {
   const [params] = useSearchParams()
-  const [feedback, setFeedback] = useState<'invalid' | 'unavailable' | null>(previewFailure ? 'invalid' : null)
+  const [feedback, setFeedback] = useState<'invalid' | 'unavailable' | null>(null)
   const invalid = feedback === 'invalid'
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
@@ -19,10 +19,6 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (previewFailure) {
-      setFeedback('invalid')
-      return
-    }
     if (busy) return
     const data = new FormData(event.currentTarget)
     setBusy(true)
@@ -49,7 +45,7 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
         <form className="login-form" data-feedback={feedback ?? undefined} onSubmit={handleSubmit} onChange={() => setFeedback(null)}>
           <label className="login-row">
             <span>이메일</span>
-            <input type="email" name="email" placeholder="테스트 계정용" autoComplete="username" aria-invalid={invalid || undefined} aria-describedby={invalid ? 'login-feedback' : undefined} required />
+            <input type="email" name="email" autoComplete="username" aria-invalid={invalid || undefined} aria-describedby={invalid ? 'login-feedback' : undefined} required />
           </label>
           <label className="login-row">
             <span>비밀번호</span>
@@ -66,10 +62,10 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
           </button>
         </form>
       </section>
-      {!previewFailure && <div className="auth-options">
+      <div className="auth-options">
         {params.get('google') === 'failed' && <p role="alert" className="login-google-error">구글 로그인에 실패했어요. 다시 시도해 주세요.</p>}
         <GoogleSignIn />
-      </div>}
+      </div>
     </main>
   )
 }

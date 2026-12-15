@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import CampusLogo from '../components/CampusLogo'
 import CampusStatus from '../components/CampusStatus'
-import { currentUser, isLocalProfileLoggedOut, readNickname, readProfile } from '../profile'
+import { currentUser, readNickname, readProfile } from '../profile'
 import { characterFromServer, getCharacter } from '../characters'
 import { useHome } from '../homeStore'
 import homeIcon from '../assets/nav-home.svg'
@@ -41,7 +41,7 @@ export default function CampusDashboard({ now, growthPoints = 0, level = 1, chil
   const nickname = home?.character.nickname ?? readNickname()
   const character = getCharacter(home
     ? characterFromServer(home.character.characterType)
-    : isLocalProfileLoggedOut() ? undefined : readProfile().character)
+    : readProfile().character)
   const shownLevel = home?.character.level ?? cached?.level ?? level
   const shownPoints = home?.character.growthPoint ?? cached?.growthPoint ?? growthPoints
   const pendingPasses = home?.pendingPassCount ?? 0

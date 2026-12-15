@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { PlanTask, PlanTaskId } from '../dailyResults'
+import type { Id } from '../api/types'
 import '../styles/overdue-settlement.css'
 import '../styles/add-plan-tasks.css'
 
@@ -11,13 +11,13 @@ function deadline(days?: number) {
 }
 
 export default function AddPlanTasks({ candidates, suggested, onClose, onAdd }: {
-  candidates: PlanTask[]
-  suggested?: PlanTaskId
+  candidates: { id: Id; title: string; team?: string; stars: number; dueIn?: number; score: number }[]
+  suggested?: Id
   onClose: () => void
-  onAdd: (ids: PlanTaskId[]) => Promise<void>
+  onAdd: (ids: Id[]) => Promise<void>
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [checked, setChecked] = useState<PlanTaskId[]>(() => suggested === undefined ? [] : [suggested])
+  const [checked, setChecked] = useState<Id[]>(() => suggested === undefined ? [] : [suggested])
   const selected = candidates.filter(({ id }) => checked.includes(id)).map(({ id }) => id)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom'
 import { getCharacter } from '../characters'
-import { dateKeyFormat, growthTotal, readResults, shortDateFormat } from '../dailyResults'
-import CampusDashboard, { useCampusClock } from '../layouts/CampusDashboard'
-import type { TeamPassRequest } from '../localTeams'
+import { shortDateFormat } from '../dailyResults'
+import type { CharacterId } from '../characters'
 import { readProfile } from '../profile'
 import '../styles/pass-result.css'
 
-export default function PassResult({ pass, animate }: { pass: Pick<TeamPassRequest, 'title' | 'status' | 'senderCharacter' | 'dueDate' | 'from'>; animate: boolean }) {
+export default function PassResult({ pass, animate }: { pass: { title: string; status: string; senderCharacter?: CharacterId; dueDate: string; from: string }; animate: boolean }) {
   const accepted = pass.status === 'accepted'
   const showAnimation = accepted && animate
   const requester = getCharacter(pass.senderCharacter ?? 'uniform')
@@ -37,18 +36,5 @@ export default function PassResult({ pass, animate }: { pass: Pick<TeamPassReque
         <Link className="team-link pass-open" to="/home">오늘 계획으로</Link>
       </footer>
     </section>
-  )
-}
-
-export function PassResultPreview() {
-  const now = useCampusClock()
-  const pass: TeamPassRequest = {
-    id: 'preview', taskId: 0, title: 'ERD 검토', dueDate: dateKeyFormat.format(now),
-    from: '정현', to: '나', message: '', status: 'accepted', senderCharacter: 'uniform',
-  }
-  return (
-    <CampusDashboard now={now} growthPoints={growthTotal(readResults())}>
-      <PassResult pass={pass} animate />
-    </CampusDashboard>
   )
 }

@@ -1,24 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import type { PlanTaskId } from '../dailyResults'
-import { deleteTaskAndUpdatePlan, isTaskInOpenPlan } from '../overdueSettlement'
 import '../styles/overdue-settlement.css'
 
-// serverInPlan을 넘기면 서버 데이터 모드: 서버가 알려 준 오늘 계획 포함 여부로 안내하고,
-// onDelete(서버 삭제)를 기다린 뒤 닫는다. 계획 항목 정리는 서버가 같은 트랜잭션에서 한다.
-export default function DeleteTaskConfirmation({ title, id, dateKey, onCancel, onDelete, onDeleted, serverInPlan }: {
+export default function DeleteTaskConfirmation({ title, onCancel, onDelete, onDeleted, inPlan }: {
   title: string
-  id: PlanTaskId
-  dateKey: string
   onCancel: () => void
-  onDelete: () => void | Promise<void>
+  onDelete: () => Promise<void>
   onDeleted: () => void
-  serverInPlan?: boolean
+  inPlan: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const serverMode = serverInPlan !== undefined
-  const inPlan = serverMode ? serverInPlan : isTaskInOpenPlan(dateKey, id)
 
   useEffect(() => {
     const element = dialog.current
@@ -30,8 +22,7 @@ export default function DeleteTaskConfirmation({ title, id, dateKey, onCancel, o
     if (busy) return
     setBusy(true)
     try {
-      if (serverMode) await onDelete()
-      else deleteTaskAndUpdatePlan(dateKey, id, () => void onDelete())
+      await onDelete()
     } catch (failure) {
       setBusy(false)
       setError(failure instanceof Error ? failure.message : '할 일을 삭제하지 못했습니다.')

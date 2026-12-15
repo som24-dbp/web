@@ -103,8 +103,8 @@ export default function TeamTasks({ team, teams, actor, now, taskMode, refresh }
             </ul>
           )}
           {leader && target && (
-            <DeleteTaskConfirmation title={target.title} id={target.id} dateKey={today}
-              onCancel={() => setDeleting(undefined)} serverInPlan={target.inTodayPlan} onDelete={async () => { await deleteTeamTask(team.id, target.id); void refreshHome() }}
+            <DeleteTaskConfirmation title={target.title}
+              onCancel={() => setDeleting(undefined)} inPlan={target.inTodayPlan} onDelete={async () => { await deleteTeamTask(team.id, target.id); void refreshHome() }}
               onDeleted={() => { setDeleting(undefined); setError(''); refresh() }} />
           )}
           {error && <p className="team-error" role="alert">{error}</p>}

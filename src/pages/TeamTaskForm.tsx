@@ -1,7 +1,6 @@
 import DeleteTaskConfirmation from '../components/DeleteTaskConfirmation'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { businessDateKey } from '../personalTodos'
 import type { TeamDetail, Todo, TodoStatus } from '../api/types'
 import { createTeamTask, updateTeamTask, deleteTeamTask } from '../api/team'
 import '../styles/my-todo.css'
@@ -100,7 +99,7 @@ export default function TeamTaskForm({ team, task }: { team: TeamDetail; task?: 
         </footer>
       </form>
       {task && confirmDelete && (
-        <DeleteTaskConfirmation title={task.title} id={task.id} dateKey={businessDateKey()} serverInPlan={task.inTodayPlan}
+        <DeleteTaskConfirmation title={task.title} inPlan={task.inTodayPlan}
           onCancel={() => setConfirmDelete(false)} onDelete={async () => { await deleteTeamTask(team.id, task.id) }}
           onDeleted={() => navigate(teamPath, { replace: true })} />
       )}
