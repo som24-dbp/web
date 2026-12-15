@@ -66,12 +66,15 @@ async function send<T>(url: string, { body, headers, ...options }: JsonRequestOp
 
   if (!response.ok) {
     const error = toApiError(response.status, data)
-    if (error.status === 401 && error.code === 'UNAUTHENTICATED') {
+    if (error.code === 'UNAUTHENTICATED' || error.code === 'USER_NOT_FOUND') {
       unauthenticatedHandler?.()
     }
     throw error
   }
 
+  if (data === null && response.status !== 204) {
+    throw new ApiError(response.status, 'INVALID_RESPONSE', '서버 응답 형식이 올바르지 않아요. 백엔드 주소를 확인해 주세요.')
+  }
   return data as T
 }
 

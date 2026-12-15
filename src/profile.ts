@@ -65,8 +65,8 @@ export async function refreshCurrentUser() {
     const { user } = await getMe()
     return saveUser(user)
   } catch (error) {
-    if (isApiError(error, 'UNAUTHENTICATED')) {
-      window.sessionStorage.removeItem(userKey)
+    if (isApiError(error, 'UNAUTHENTICATED') || isApiError(error, 'USER_NOT_FOUND')) {
+      clearUser()
       return null
     }
     throw error

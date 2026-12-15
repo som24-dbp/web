@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, Navigate } from 'react-router-dom'
 import { pathAfterLogin, signIn } from '../profile'
-import GoogleLogin from '../components/GoogleLogin'
 import CampusLogo from '../components/CampusLogo'
 import GoogleSignIn from '../components/GoogleSignIn'
 import close from '../assets/login-close.svg'
@@ -10,10 +9,13 @@ import '../styles/campus.css'
 import '../styles/login.css'
 
 export default function Login({ previewFailure = false }: { previewFailure?: boolean }) {
+  const [params] = useSearchParams()
   const [feedback, setFeedback] = useState<'invalid' | 'unavailable' | null>(previewFailure ? 'invalid' : null)
   const invalid = feedback === 'invalid'
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
+
+  if (params.get('google') === 'setup-required') return <Navigate to="/setup" replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -63,9 +65,9 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
             <img src={submit} alt="로그인" />
           </button>
         </form>
-        {!previewFailure && !busy && <GoogleLogin />}
+        {params.get('google') === 'failed' && <p role="alert" className="login-google-error">구글 로그인에 실패했어요.</p>}
       </section>
-      <GoogleSignIn />
+      {!previewFailure && <GoogleSignIn />}
     </main>
   )
 }

@@ -1,3 +1,4 @@
+import { todoTiming } from '../dailyResults'
 import DeleteTaskConfirmation from '../components/DeleteTaskConfirmation'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -7,7 +8,6 @@ import {
 } from '../api/todo'
 import { isApiError } from '../api/client'
 import type { Category, Todo, TodoStatus } from '../api/types'
-import { shortDateFormat } from '../dailyResults'
 import emptyCat from '../assets/home-empty-cat.svg'
 import CampusDashboard, { useCampusClock } from '../layouts/CampusDashboard'
 import { refreshHome } from '../homeStore'
@@ -19,16 +19,6 @@ const statusLabels = { PLANNED: '예정', IN_PROGRESS: '진행 중', COMPLETED: 
 
 function errorMessage(failure: unknown, fallback: string) {
   return failure instanceof Error && failure.message ? failure.message : fallback
-}
-
-function timing(todo: Todo, today: string) {
-  if (todo.status === 'COMPLETED' && todo.completedAt) {
-    return `${shortDateFormat.format(new Date(todo.completedAt.slice(0, 10)))} 완료`
-  }
-  if (!todo.dueDate) return '마감 없음'
-  const days = Math.round((Date.parse(todo.dueDate) - Date.parse(today)) / 86_400_000)
-  const countdown = days === 0 ? 'D-day' : days > 0 ? `D-${days}` : `D+${-days}`
-  return `${countdown} (${shortDateFormat.format(new Date(todo.dueDate))})`
 }
 
 function TodoForm({ todo, categories, today }: { todo?: Todo; categories: Category[]; today: string }) {
@@ -320,7 +310,7 @@ function TodoList({ today, todos, categories, missing, reload, reloadCategories 
               </select>
               <div className="todo-list-copy">
                 <div className="today-task-title"><strong>{entry.title}</strong>{entry.important && <span className="task-important">중요</span>}</div>
-                <small>{entry.category?.name ?? '카테고리 없음'} · <span aria-label={`중요도 ${entry.importance} / 5`}>{'★'.repeat(entry.importance) + '☆'.repeat(5 - entry.importance)}</span> · {timing(entry, today)}{entry.status !== 'COMPLETED' && ` · ${entry.priorityScore}점`}</small>
+                <small>{entry.category?.name ?? '카테고리 없음'} · <span aria-label={`중요도 ${entry.importance} / 5`}>{'★'.repeat(entry.importance) + '☆'.repeat(5 - entry.importance)}</span> · {todoTiming(entry, today)}{entry.status !== 'COMPLETED' && ` · ${entry.priorityScore}점`}</small>
               </div>
               <div className="todo-row-actions">
                 <Link to={`/todos/${entry.id}/edit`} aria-label={`${entry.title} 편집`}>편집</Link>

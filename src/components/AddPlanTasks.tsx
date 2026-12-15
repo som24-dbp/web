@@ -14,11 +14,12 @@ export default function AddPlanTasks({ candidates, suggested, onClose, onAdd }: 
   candidates: PlanTask[]
   suggested?: PlanTaskId
   onClose: () => void
-  onAdd: (ids: PlanTaskId[]) => void
+  onAdd: (ids: PlanTaskId[]) => Promise<void>
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [checked, setChecked] = useState<PlanTaskId[]>(() => suggested === undefined ? [] : [suggested])
   const selected = candidates.filter(({ id }) => checked.includes(id)).map(({ id }) => id)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export default function AddPlanTasks({ candidates, suggested, onClose, onAdd }: 
       ref={dialog}
       className="settlement-dialog add-plan-dialog"
       aria-labelledby="add-plan-title"
-      onCancel={(event) => { event.preventDefault(); onClose() }}
+      onCancel={(event) => { event.preventDefault(); if (!busy) onClose() }}
     >
       <h2 id="add-plan-title">계획에 할 일 추가</h2>
       <p>아직 오늘 계획에 없는 할 일이에요 · 점수순</p>
@@ -60,10 +61,14 @@ export default function AddPlanTasks({ candidates, suggested, onClose, onAdd }: 
       ) : <p>추가할 수 있는 할 일이 없습니다.</p>}
       {error && <p role="alert">{error}</p>}
       <footer className="settlement-actions add-plan-actions">
-        <Link to="/todos/new" state={{ fromPlan: true }}>+ 새 할 일 만들기</Link>
-        <button type="button" className="add-plan-cancel" onClick={onClose}>취소</button>
-        <button type="button" disabled={!selected.length} onClick={() => {
-          try { onAdd(selected) } catch { setError('계획에 할 일을 추가하지 못했습니다.') }
+        {!busy && <Link to="/todos/new" state={{ fromPlan: true }}>+ 새 할 일 만들기</Link>}
+        <button type="button" disabled={busy} className="add-plan-cancel" onClick={onClose}>취소</button>
+        <button type="button" disabled={busy || !selected.length} onClick={async () => {
+          setBusy(true)
+          setError('')
+          try { await onAdd(selected) }
+          catch (error) { setError(error instanceof Error ? error.message : '계획에 할 일을 추가하지 못했습니다.') }
+          finally { setBusy(false) }
         }}>{selected.length}개 추가</button>
       </footer>
     </dialog>

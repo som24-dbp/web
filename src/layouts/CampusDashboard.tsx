@@ -2,9 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import CampusLogo from '../components/CampusLogo'
 import CampusStatus from '../components/CampusStatus'
-import { dateKeyFormat, levelProgress, planTasks, readResults } from '../dailyResults'
 import { currentUser, isLocalProfileLoggedOut, readNickname, readProfile } from '../profile'
-import { recordPlanAvailability } from '../planAvailability'
 import { characterFromServer, getCharacter } from '../characters'
 import { useHome } from '../homeStore'
 import homeIcon from '../assets/nav-home.svg'
@@ -32,9 +30,9 @@ export function useCampusClock() {
 
 // 캐릭터·레벨·성장 포인트·받은 패스 수는 서버 홈 요약(GET /api/home)을 쓴다.
 // 서버 응답이 오기 전에는 화면이 넘겨준 값(로그인 때 받은 회원 정보 등)을 잠깐 보여준다.
-export default function CampusDashboard({ now, growthPoints, level = levelProgress(readResults()).level, children }: {
+export default function CampusDashboard({ now, growthPoints = 0, level = 1, children }: {
   now: Date
-  growthPoints: number
+  growthPoints?: number
   level?: number
   children: ReactNode
 }) {
@@ -48,9 +46,6 @@ export default function CampusDashboard({ now, growthPoints, level = levelProgre
   const shownPoints = home?.character.growthPoint ?? cached?.growthPoint ?? growthPoints
   const pendingPasses = home?.pendingPassCount ?? 0
   const { pathname } = useLocation()
-  const dateKey = dateKeyFormat.format(now)
-  const hasTasks = planTasks(nickname || '게스트', dateKey).some(({ status }) => status !== 'done')
-  useEffect(() => recordPlanAvailability(dateKey, hasTasks), [dateKey, hasTasks])
   return (
     <main className="campus-screen home-screen">
       <CampusLogo />

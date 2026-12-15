@@ -1,3 +1,4 @@
+import type { Todo } from './api/types'
 import { personalStorageKey } from './localSession'
 import { levelMinimums, promotionStreak } from './config'
 import { readTeams } from './localTeams'
@@ -216,4 +217,14 @@ export function applyAcceptedPasses(tasks: PlanTask[], confirmedAt: string, thro
       .sort((a, b) => (a.respondedAt ?? '').localeCompare(b.respondedAt ?? ''))[0]
     return pass ? { ...task, passedTo: pass.to } : task
   })
+}
+
+export function todoTiming(todo: Todo, today: string) {
+  if (todo.status === 'COMPLETED' && todo.completedAt) {
+    return `${shortDateFormat.format(new Date(todo.completedAt.slice(0, 10)))} 완료`
+  }
+  if (!todo.dueDate) return '마감 없음'
+  const days = Math.round((Date.parse(todo.dueDate) - Date.parse(today)) / 86_400_000)
+  const countdown = days === 0 ? 'D-day' : days > 0 ? `D-${days}` : `D+${-days}`
+  return `${countdown} (${shortDateFormat.format(new Date(todo.dueDate))})`
 }
