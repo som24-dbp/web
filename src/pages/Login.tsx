@@ -40,7 +40,7 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
   }
 
   return (
-    <main className="campus-screen">
+    <main className="campus-screen auth-screen">
       <CampusLogo />
       <section className="login-panel" aria-label="로그인">
         <Link className="login-close" to="/" aria-label="닫기">
@@ -49,7 +49,7 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
         <form className="login-form" data-feedback={feedback ?? undefined} onSubmit={handleSubmit} onChange={() => setFeedback(null)}>
           <label className="login-row">
             <span>이메일</span>
-            <input type="email" name="email" autoComplete="username" aria-invalid={invalid || undefined} aria-describedby={invalid ? 'login-feedback' : undefined} required />
+            <input type="email" name="email" placeholder="테스트 계정용" autoComplete="username" aria-invalid={invalid || undefined} aria-describedby={invalid ? 'login-feedback' : undefined} required />
           </label>
           <label className="login-row">
             <span>비밀번호</span>
@@ -65,9 +65,11 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
             <img src={submit} alt="로그인" />
           </button>
         </form>
-        {params.get('google') === 'failed' && <p role="alert" className="login-google-error">구글 로그인에 실패했어요.</p>}
       </section>
-      {!previewFailure && <GoogleSignIn />}
+      {!previewFailure && <div className="auth-options">
+        {params.get('google') === 'failed' && <p role="alert" className="login-google-error">구글 로그인에 실패했어요. 다시 시도해 주세요.</p>}
+        <GoogleSignIn />
+      </div>}
     </main>
   )
 }
