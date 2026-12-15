@@ -545,3 +545,24 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+/* 팀플 메뉴의 받은 패스 수 배지 */
+.home-nav a {
+  position: relative;
+}
+
+.home-nav-badge {
+  position: absolute;
+  top: -0.6cqw;
+  right: -0.6cqw;
+  min-width: 1.6cqw;
+  padding: 0.1cqw 0.4cqw;
+  border: 1px solid #480e01;
+  border-radius: 999px;
+  background: #d94f3d;
+  color: #fff;
+  font-size: max(0.7rem, 1.1cqw);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}

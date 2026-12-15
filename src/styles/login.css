@@ -109,3 +109,23 @@
     min-width: 5.5rem;
   }
 }
+
+/* 구글 로그인(회원가입) 버튼: 로그인 패널 아래에 고정해서 패널 배치를 바꾸지 않는다 */
+.login-google {
+  position: fixed;
+  left: 50%;
+  bottom: 6svh;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  transform: translateX(-50%);
+}
+
+.login-google-error {
+  margin: 0;
+  padding: 0.35em 0.7em;
+  border: 1px solid #92563e;
+  background: #fff7e8;
+  color: #480e01;
+  font-size: 0.875rem;
+}

@@ -231,3 +231,67 @@
 .todo-board .today-empty button {
   margin-top: 0.8em;
 }
+
+/* 카테고리 관리 */
+.todo-category-toggle {
+  padding: 0.32em 0.58em;
+  border: 1px solid #92563e;
+  border-radius: 0.55em;
+  background: #fee0ac;
+  color: inherit;
+  font: 700 0.82em system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.todo-categories {
+  display: grid;
+  gap: 0.45em;
+  margin: 0.4em 0;
+  padding: 0.55em 0.7em;
+  border: 1px dashed #92563e;
+  border-radius: 0.55em;
+  background: #fff7e8;
+  font: 0.85em system-ui, sans-serif;
+}
+
+.todo-categories ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-categories li,
+.todo-categories form {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.todo-categories li {
+  padding: 0.2em 0.45em;
+  border: 1px solid #92563e;
+  border-radius: 999px;
+  background: #fee0ac;
+}
+
+.todo-categories input {
+  min-width: 0;
+  padding: 0.25em 0.45em;
+  border: 1px solid #92563e;
+  border-radius: 0.38em;
+  background: #fff;
+  font: inherit;
+}
+
+.todo-categories button {
+  padding: 0.15em 0.45em;
+  border: 1px solid #92563e;
+  border-radius: 0.45em;
+  background: #fff0cc;
+  color: inherit;
+  font: 700 0.9em system-ui, sans-serif;
+  cursor: pointer;
+}

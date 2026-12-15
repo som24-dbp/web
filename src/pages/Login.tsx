@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { signInLocalProfile } from '../profile'
+import { pathAfterLogin, signIn } from '../profile'
 import CampusLogo from '../components/CampusLogo'
+import GoogleSignIn from '../components/GoogleSignIn'
 import close from '../assets/login-close.svg'
 import submit from '../assets/login-submit.svg'
 import '../styles/campus.css'
@@ -24,8 +25,9 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
     setBusy(true)
     setFeedback(null)
     try {
-      const signedIn = await signInLocalProfile(String(data.get('email') ?? ''), String(data.get('password') ?? ''))
-      if (signedIn) navigate('/home', { replace: true })
+      // 테스트 계정 이메일 로그인 (회원가입은 구글 로그인으로)
+      const user = await signIn(String(data.get('email') ?? ''), String(data.get('password') ?? ''))
+      if (user) navigate(pathAfterLogin(user), { replace: true })
       else setFeedback('invalid')
     } catch {
       setFeedback('unavailable')
@@ -53,7 +55,7 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
           {feedback && (
             <p id="login-feedback" className="login-feedback" role={invalid ? 'alert' : 'status'}>
               {invalid && <span aria-hidden="true">⚠</span>}
-              {invalid ? '이메일 또는 비밀번호가 맞지 않아요' : '로컬 로그인 정보를 읽을 수 없어요. 다시 시도해 주세요.'}
+              {invalid ? '이메일 또는 비밀번호가 맞지 않아요' : '서버에 연결하지 못했어요. 다시 시도해 주세요.'}
             </p>
           )}
           <button className="login-submit" type="submit" disabled={busy}>
@@ -61,6 +63,7 @@ export default function Login({ previewFailure = false }: { previewFailure?: boo
           </button>
         </form>
       </section>
+      <GoogleSignIn />
     </main>
   )
 }

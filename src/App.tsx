@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { onUnauthenticated } from './api/client'
+import { currentUser, refreshCurrentUser } from './profile'
 import AppLayout from './layouts/AppLayout'
 import { FinishDayPreview } from './components/FinishDayConfirmation'
 import { LevelChangePreview } from './components/LevelChange'
@@ -14,14 +17,33 @@ import Team from './pages/Team'
 import TeamPass from './pages/TeamPass'
 import { pages } from './pages/pages'
 
+// 로그인 없이 볼 수 있는 화면
+const publicPaths = ['#/', '#/login', '']
+
 export default function App() {
+  useEffect(() => {
+    // 서버 세션이 끊기면(401) 로그인 화면으로 보낸다
+    onUnauthenticated(() => {
+      if (!publicPaths.includes(window.location.hash.split('?')[0])) {
+        window.location.hash = '#/login'
+      }
+    })
+    // 새로고침 시 서버 세션이 아직 살아 있는지 확인
+    if (currentUser()) {
+      refreshCurrentUser().catch(() => undefined)
+    }
+    return () => onUnauthenticated(null)
+  }, [])
+
   return (
     <HashRouter>
       <Routes>
         <Route path="/" element={<Start />} />
         <Route path="/login" element={<Login />} />
         {import.meta.env.DEV && <Route path="/login/failure-preview" element={<Login previewFailure />} />}
-        <Route path="/join" element={<Join />} />
+        {/* 회원가입은 구글 로그인으로 하고, 처음 로그인하면 첫 설정으로 간다 */}
+        <Route path="/join" element={<Navigate to="/login" replace />} />
+        <Route path="/setup" element={<Join />} />
         <Route path="/home" element={<Home />} />
         {import.meta.env.DEV && <Route path="/home/finish-preview" element={<FinishDayPreview />} />}
         {import.meta.env.DEV && <Route path="/home/level-preview" element={<LevelChangePreview />} />}

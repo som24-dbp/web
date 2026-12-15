@@ -1,70 +1,68 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { settlementTime } from '../config'
-import { registerLocalProfile } from '../profile'
-import { characters } from '../characters'
+import { completeSetup, currentUser } from '../profile'
+import { characters, getCharacter, characterFromServer } from '../characters'
 import CampusLogo from '../components/CampusLogo'
 import close from '../assets/join-close.svg'
 import submit from '../assets/join-submit.svg'
 import '../styles/campus.css'
 import '../styles/join.css'
 
+// 첫 설정: 구글로 처음 로그인한 회원이 닉네임과 캐릭터를 정한다 (PUT /api/users/me/setup)
 export default function Join() {
-  const [character, setCharacter] = useState<(typeof characters)[number]>(characters[0])
+  const user = currentUser()
+  const [character, setCharacter] = useState<(typeof characters)[number]>(() =>
+    getCharacter(characterFromServer(user?.characterType)))
   const navigate = useNavigate()
-  const [emailTaken, setEmailTaken] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  if (!user) return <Navigate to="/login" replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
     const data = new FormData(event.currentTarget)
-    const nickname = data.get('nickname')
-    if (typeof nickname === 'string' && nickname.trim()) {
-      setSaveError('')
-      setBusy(true)
-      try {
-        const registered = await registerLocalProfile(nickname, String(data.get('email') ?? ''), String(data.get('password') ?? ''), character.id)
-        setEmailTaken(!registered)
-        if (registered) navigate('/home', { replace: true })
-      } catch (failure) {
-        setEmailTaken(false)
-        setSaveError(failure instanceof Error ? failure.message : '가입 정보를 저장하지 못했습니다.')
-      } finally {
-        setBusy(false)
-      }
+    const nickname = String(data.get('nickname') ?? '').trim()
+    if (!nickname) return
+
+    setSaveError('')
+    setBusy(true)
+    try {
+      await completeSetup(nickname, character.id)
+      navigate('/home', { replace: true })
+    } catch (failure) {
+      setSaveError(failure instanceof Error ? failure.message : '설정을 저장하지 못했어요.')
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
     <main className="campus-screen">
       <CampusLogo />
-      <form className="join-board" aria-label="회원가입" onSubmit={handleSubmit}>
+      <form className="join-board" aria-label="첫 설정" onSubmit={handleSubmit}>
         <div className="join-preview">
           <img src={character.image} alt={`선택한 캐릭터: ${character.name}`} />
         </div>
-        <div className="join-account" data-email-taken={emailTaken || undefined}>
+        <div className="join-account">
           <label>
             이메일
+            <input type="email" value={user.email} readOnly aria-readonly="true" />
+          </label>
+          <label>
+            닉네임
             <input
-              type="email"
-              name="email"
-              autoComplete="username"
-              aria-invalid={emailTaken || undefined}
-              aria-describedby={emailTaken ? 'join-email-error' : undefined}
-              onChange={() => { setEmailTaken(false); setSaveError('') }}
+              name="nickname"
+              autoComplete="nickname"
+              defaultValue={user.nickname ?? ''}
+              pattern=".*\S.*"
+              maxLength={20}
+              onChange={() => setSaveError('')}
               required
             />
           </label>
-          {emailTaken && (
-            <p className="join-email-error" id="join-email-error" role="alert">
-              <span aria-hidden="true">⚠</span>
-              <span>이미 가입된 이메일이에요 · <Link to="/login">로그인해 주세요</Link></span>
-            </p>
-          )}
-          <label>비밀번호<input type="password" name="password" autoComplete="new-password" required /></label>
-          <label>닉네임<input name="nickname" autoComplete="nickname" pattern=".*\S.*" required /></label>
         </div>
         <div className="join-characters" role="group" aria-labelledby="join-characters-label">
           <span id="join-characters-label">캐릭터 설정</span>
@@ -87,10 +85,9 @@ export default function Join() {
         <div className="join-preferences">
           <span>결산 시각</span>
           <span className="settlement-time-value">{settlementTime}</span>
-          <input type="hidden" name="settlementTime" value={settlementTime} />
         </div>
         <div className="join-actions">
-          <button type="submit" disabled={busy}><img src={submit} alt="가입하기" /></button>
+          <button type="submit" disabled={busy}><img src={submit} alt="시작하기" /></button>
           <Link to="/" aria-label="닫기"><img src={close} alt="" /></Link>
         </div>
         {saveError && <p className="join-status" role="alert">{saveError}</p>}
