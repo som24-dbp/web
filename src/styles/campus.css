@@ -2,7 +2,11 @@
   display: grid;
   min-height: 100svh;
   place-items: center;
-  background: #8acbf3 url('../assets/start-campus.svg') center / cover no-repeat;
+  background-color: #8acbf3;
+  background-image: linear-gradient(#fff6, #fff6), url('../assets/start-campus.webp');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
 }
 
 .campus-scene {
@@ -16,7 +20,7 @@
   display: block;
   margin: 0;
   aspect-ratio: var(--sprite-width) / var(--sprite-height);
-  background-image: url('../assets/start-signs.png');
+  background-image: url('../assets/start-signs.webp');
   background-repeat: no-repeat;
   background-size:
     calc(1983 / var(--sprite-width) * 100%)
@@ -92,6 +96,7 @@
 }
 
 .campus-logo {
+  z-index: 1;
   position: absolute;
   top: clamp(0.75rem, 2.15svh, 1.5rem);
   left: clamp(0.75rem, 1.95vw, 2rem);
@@ -99,6 +104,7 @@
 }
 
 .campus-logo img {
+  height: auto;
   display: block;
   width: 100%;
 }

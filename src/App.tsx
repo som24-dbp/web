@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, Outlet, useLocation } from 'react-router-dom'
 import { onUnauthenticated } from './api/client'
 import { refreshCurrentUser } from './profile'
+import CampusLogo from './components/CampusLogo'
 import AppLayout from './layouts/AppLayout'
 import Growth from './pages/Growth'
 import Home from './pages/Home'
@@ -22,7 +23,7 @@ const publicPaths = ['#/', '#/login', '#/join', '']
 function Session() {
   const { pathname } = useLocation()
   const { data, fallback } = useResource('session', refreshCurrentUser)
-  if (data === undefined) return <main className="campus-screen">{fallback}</main>
+  if (data === undefined) return <main className="campus-screen"><CampusLogo />{fallback}</main>
   if (!data) return <Navigate to="/login" replace />
   if (pathname === '/setup') return data.setupDone ? <Navigate to="/home" replace /> : <Join />
   return data.setupDone ? <Outlet /> : <Navigate to="/setup" replace />
