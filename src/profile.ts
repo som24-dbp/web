@@ -4,9 +4,7 @@ import { getMe, loginWithEmail, loginWithGoogle, logout, setupProfile } from './
 import { isApiError } from './api/client'
 import type { User } from './api/types'
 import { characterFromServer, characterToServer, type CharacterId } from './characters'
-import { settlementTime } from './config'
 import { clearHome } from './homeStore'
-import { closeLocalSession, isLocalProfileLoggedOut, openLocalSession } from './localSession'
 
 const userKey = 'somtodo.currentUser'
 
@@ -26,15 +24,12 @@ function saveUser(user: CachedUser) {
   // 다른 회원으로 바뀌면 이전 회원의 홈 요약을 지운다
   if (currentUser()?.id !== user.id) clearHome()
   window.sessionStorage.setItem(userKey, JSON.stringify(user))
-  // 아직 서버로 옮기지 않은 화면의 로컬 데이터는 회원 ID별로 나눠 둔다
-  openLocalSession('user:' + user.id)
   return user
 }
 
 function clearUser() {
   window.sessionStorage.removeItem(userKey)
   clearHome()
-  closeLocalSession()
 }
 
 // 로그인 후 이동할 화면: 첫 설정 전이면 첫 설정, 아니면 홈
@@ -94,10 +89,3 @@ export function readProfile(): { email?: string; character?: CharacterId } {
 export function readNickname() {
   return currentUser()?.nickname ?? ''
 }
-
-// 결산 시각은 모든 회원 오전 4시 고정
-export function readSettlementTime(_dateKey?: string) {
-  return settlementTime
-}
-
-export { isLocalProfileLoggedOut }

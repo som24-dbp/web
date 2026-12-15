@@ -23,6 +23,7 @@ test('LOGIN and JOIN have separate screens and Google links without a client ID'
   const login = await render('Login')
   const signup = await render('SignUp')
   for (const html of [login, signup]) assert.ok(html.includes('href="/somtodo/rest/user/google/start"'))
+  assert.doesNotMatch(login, /테스트 계정용/)
   assert.match(login, /Google로 로그인/)
   assert.match(login, /type="password"/)
   assert.match(signup, /Google로 가입하기/)

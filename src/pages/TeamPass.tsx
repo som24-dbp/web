@@ -37,7 +37,7 @@ function displayPass(entry: TaskPass, detail?: TeamDetail) {
   }
 }
 
-export default function TeamPass({ previewClosed = false }: { previewClosed?: boolean }) {
+export default function TeamPass() {
   const now = useCampusClock()
   const { passId, code, taskId } = useParams()
   const navigate = useNavigate()
@@ -51,7 +51,6 @@ export default function TeamPass({ previewClosed = false }: { previewClosed?: bo
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState<TaskPass>()
   const { data, fallback } = useResource(location.pathname, async () => {
-    if (previewClosed) return {}
     if (code) return { team: await getTeam(code) }
     if (passId) {
       const entry = await getPass(passId)
@@ -113,7 +112,6 @@ export default function TeamPass({ previewClosed = false }: { previewClosed?: bo
     }
   }
 
-  if (previewClosed) return <ClosedPassDialog title="ERD 검토" onClose={() => navigate(listPath)} />
   if (!data) return <CampusDashboard now={now}>{fallback}</CampusDashboard>
   return (
     <CampusDashboard now={now}>

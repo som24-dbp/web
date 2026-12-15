@@ -1,6 +1,6 @@
 import OverdueSettlement from '../components/OverdueSettlement'
 import { currentUser } from '../profile'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import AddPlanTasks from '../components/AddPlanTasks'
 import RestDayConfirmation from '../components/RestDayConfirmation'
@@ -16,7 +16,7 @@ import { refreshHome } from '../homeStore'
 import { businessDateKey } from '../personalTodos'
 import { settlementTime } from '../config'
 import emptyCat from '../assets/home-empty-cat.svg'
-import { shortDateFormat, weekdayFormat, weeklyRestCount, type PlanTaskId } from '../dailyResults'
+import { shortDateFormat, weekdayFormat, weeklyRestCount, weeklyRestLimit } from '../dailyResults'
 import CampusDashboard, { useCampusClock } from '../layouts/CampusDashboard'
 
 function deadline(date: Date, days?: number) {
@@ -43,6 +43,7 @@ function TodayPlan({ initial }: { initial: Plan }) {
   const [report, setReport] = useState<Report>()
   const [showLevelChange, setShowLevelChange] = useState(false)
   const [error, setError] = useState('')
+  const running = useRef(false)
   const [busy, setBusy] = useState(false)
   const { date: dateKey, rest, confirmed, settled: finished } = plan
   const today = new Date(dateKey)
@@ -82,7 +83,8 @@ function TodayPlan({ initial }: { initial: Plan }) {
   }
 
   async function run(action: () => Promise<void>) {
-    if (busy) return
+    if (running.current) return
+    running.current = true
     setBusy(true)
     setError('')
     try {
@@ -93,6 +95,7 @@ function TodayPlan({ initial }: { initial: Plan }) {
       // A second tab or another team member may have changed the plan.
       try { setPlan(await plans.getTodayPlan()) } catch { /* keep the original error */ }
     } finally {
+      running.current = false
       setBusy(false)
     }
   }
@@ -112,9 +115,9 @@ function TodayPlan({ initial }: { initial: Plan }) {
     })
   }
 
-  async function addItems(ids: PlanTaskId[]) {
+  async function addItems(ids: string[]) {
     try {
-      for (const id of ids) setPlan(await plans.addPlanItem(String(id)))
+      for (const id of ids) setPlan(await plans.addPlanItem(id))
     } catch (error) {
       const latest = await plans.getTodayPlan().catch(() => null)
       if (latest) setPlan(latest)
@@ -153,7 +156,7 @@ function TodayPlan({ initial }: { initial: Plan }) {
             if (rest) updateRest(false)
             else void run(async () => {
               const reports = await plans.listReports()
-              setRemaining(Math.max(0, 1 - weeklyRestCount(dateKey, reports.filter(r => r.rest).map(r => r.date))))
+              setRemaining(Math.max(0, weeklyRestLimit - weeklyRestCount(dateKey, reports.filter(r => r.rest).map(r => r.date))))
               setConfirmRest(true)
             })
           }}>

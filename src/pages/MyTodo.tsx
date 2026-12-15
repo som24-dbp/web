@@ -321,8 +321,8 @@ function TodoList({ today, todos, categories, missing, reload, reloadCategories 
         </ul>
       )}
       {target && (
-        <DeleteTaskConfirmation title={target.title} id={`personal:${target.id}`} dateKey={today}
-          serverInPlan={target.inTodayPlan}
+        <DeleteTaskConfirmation title={target.title}
+          inPlan={target.inTodayPlan}
           onCancel={() => setDeleting(undefined)}
           onDelete={async () => { await deleteTodo(target.id) }}
           onDeleted={() => { setDeleting(undefined); setError(''); void refreshHome(); void reload() }} />

@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import CampusDashboard, { useCampusClock } from '../layouts/CampusDashboard'
 import '../styles/overdue-settlement.css'
 
 export default function FinishDayConfirmation({ titles, onCancel, onConfirm }: {
@@ -41,17 +39,5 @@ export default function FinishDayConfirmation({ titles, onCancel, onConfirm }: {
         }}>하루 마치기</button>
       </footer>
     </dialog>
-  )
-}
-
-export function FinishDayPreview() {
-  const now = useCampusClock()
-  const navigate = useNavigate()
-  const close = () => navigate('/home')
-  return (
-    <CampusDashboard now={now} growthPoints={23} level={2}>
-      <section className="today-plan" aria-hidden="true"><h1>오늘의 계획</h1></section>
-      <FinishDayConfirmation titles={['알고리즘 과제 3']} onCancel={close} onConfirm={close} />
-    </CampusDashboard>
   )
 }
