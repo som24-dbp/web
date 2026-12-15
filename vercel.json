@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/somtodo/:path*",
+      "destination": "https://somtodo-backend.onrender.com/somtodo/:path*"
+    }
+  ]
+}

@@ -45,7 +45,7 @@ JOIN에서 새 로컬 계정을 만들 수도 있습니다. 개인 투두, 일�
 
 ### 백엔드 연결
 
-개발 중에는 Vite가 `/somtodo/rest/*` 요청을 Tomcat으로 전달합니다. 브라우저에서 같은 출처로 요청하므로 CORS 설정 없이 세션 쿠키를 사용할 수 있습니다. Tomcat 기본 주소는 `http://localhost:8080`입니다. 배포된 백엔드로 테스트할 때는 `.env.local`에 `SOMTODO_BACKEND_URL=https://somtodo-backend.onrender.com`을 설정하고 Vite를 다시 실행하세요.
+개발 중에는 Vite가 `/somtodo/api/*`, `/somtodo/rest/*` 요청을 Tomcat으로 전달합니다. 배포 환경에서는 `vercel.json`의 rewrite가 `/somtodo/*` 요청을 Render 백엔드로 전달합니다. 브라우저에서 같은 출처로 요청하므로 CORS 설정 없이 세션 쿠키를 사용할 수 있습니다. Tomcat 기본 주소는 `http://localhost:8080`입니다. 배포된 백엔드로 테스트할 때는 `.env.local`에 `SOMTODO_BACKEND_URL=https://somtodo-backend.onrender.com`을 설정하고 Vite를 다시 실행하세요.
 
 ```js
 import { listTodos } from './src/api/todo'
